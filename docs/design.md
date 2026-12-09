@@ -1,6 +1,6 @@
 # ha-mini-display: software design
 
-Status: **draft**. Open decisions are marked _(pending)_ and use the recommended option until decided.
+Status: **decisions made** (framework, ZHA, power, OTA). Design language follows separately.
 No firmware is implemented yet.
 
 ## 1. Hardware facts that drive the design
@@ -43,7 +43,7 @@ Board: Waveshare ESP32-C6-Touch-LCD-1.47 ([wiki](https://docs.waveshare.com/ESP3
 |       power_manager (sleep policy, backlight, wake sources)   |
 |       settings (NVS: clockface, brightness, timeouts)         |
 +-------------------------------------------------------------+
-| zigbee/ endpoint + clusters, time sync, OTA client            |
+| zigbee/ endpoint + clusters, time sync; ota/ Wi-Fi https OTA |
 | drivers/ jd9853 panel, axs5106l touch, qmi8658 imu, battery   |
 +-------------------------------------------------------------+
 | ESP-IDF, FreeRTOS, LVGL 9 (esp_lvgl_port), esp-zigbee-sdk     |
@@ -86,7 +86,7 @@ typedef struct {
 
 The device is a Zigbee **end device** (sleepy when idle). It exposes one endpoint with:
 
-- Standard clusters: Basic, Identify, Power Configuration (battery %), **Time (client)** for clock sync, OTA Upgrade (client).
+- Standard clusters: Basic, Identify, Power Configuration (battery %), **Time (client)** for clock sync.
 - One **manufacturer-specific cluster** (`0xFC00`, private manufacturer code) with writable attributes:
 
 | Attr | Type | Meaning |
@@ -98,6 +98,11 @@ The device is a Zigbee **end device** (sleepy when idle). It exposes one endpoin
 | 0x0020 clockface | enum8 | Selected face |
 | 0x0021 brightness | uint8 | Backlight % |
 | 0x0022 idle_timeout | uint16 (s) | Backlight off delay |
+| 0x0030 ota_check | uint8 (write 1) | Start an update check over Wi-Fi |
+| 0x0031 ota_status | enum8 + uint8 % | Reported: idle, checking, downloading, failed |
+| 0x0032 fw_version | string | Reported: running version |
+| 0x0040 wifi_ssid | string (write-only) | Wi-Fi for OTA only |
+| 0x0041 wifi_psk | string (write-only) | Never reported back |
 
 HA side (**ZHA**, decided), shipped in this repo under `ha/`:
 - A **ZHA quirks v2** file (installed via `zha: custom_quirks_path:`) that defines the custom cluster and exposes the attributes as HA entities (switch, select, number). Writes from HA go straight to the device's attributes.
@@ -123,35 +128,42 @@ and delivered at the next poll. Poll interval sets alert latency (see 5).
 - Power source detection: battery ADC (GPIO0) trend plus charger state at boot and on each wake; `power_manager` switches policy when USB is plugged or unplugged, with hysteresis so a brief dip doesn't flip modes.
 - The Zigbee Power Configuration cluster reports battery % and voltage so HA can show it and warn when low.
 
-## 6. Signed OTA pipeline _(pending transport, recommended: Zigbee)_
+## 6. Signed OTA pipeline: **Wi-Fi pull from GitHub Releases** (decided)
 
 Security model:
-- **Secure Boot v2 (RSA-3072 or ECDSA-P256)** enabled: the ROM verifies the bootloader, the bootloader verifies every app at boot, and the OTA code verifies the new app's signature before switching partitions. An unsigned or altered image never runs.
-- **Flash encryption (release mode)** recommended so images and NVS cannot be read or swapped over USB.
-- **Anti-rollback** via secure version in the app header, so old vulnerable signed builds can't be reinstalled.
-- The private signing key lives only as a GitHub Actions secret (or better, in an environment with required reviewers). The public key digest is burned into eFuses on first secure flash. Losing the key means no more OTA for that device, so keep an offline backup.
+- **Secure Boot v2 (ECDSA-P256 or RSA-3072)** enabled: the ROM verifies the bootloader, the bootloader verifies every app at boot, and `esp_https_ota` verifies the new app's signature before switching partitions. An unsigned or altered image never runs, regardless of where it came from.
+- **Flash encryption (release mode)** so images, NVS and the stored Wi-Fi password cannot be read or swapped over USB.
+- **Anti-rollback** via the secure version in the app header, so older signed builds with known bugs can't be reinstalled.
+- **HTTPS with the ESP-IDF certificate bundle** for transport. TLS is defence in depth only; the signature is what makes the image trusted.
+- The private signing key lives only as a GitHub Actions secret in a protected `release` environment (required reviewer: you). The public key digest is burned into eFuses on first secure flash. Losing the key means no more OTA for that device, so keep an offline backup.
 
-Pipeline (GitHub Actions, on tag `v*`):
-1. Build with `esp-idf-ci-action`.
+Build pipeline (GitHub Actions, on tag `v*`):
+1. Build with `espressif/esp-idf-ci-action`; version and secure version come from the tag.
 2. Sign `app.bin` with `espsecure.py sign_data` using the key from secrets.
-3. Wrap the signed app in a Zigbee OTA file with esp-zigbee-sdk's `image_builder_tool.py` (manufacturer code, image type, file version derived from the tag).
-4. Publish a GitHub Release with: signed `app.bin` (Wi-Fi/USB), `.ota` file (Zigbee), and an OTA index JSON.
-5. ZHA picks it up via `zigpy_config.ota.extra_providers` pointing at the release's index JSON (or a local `advanced` folder as fallback), see [background](https://privatehomelab.com/zha-ota-firmware-updates-extra-providers-explained/).
-   - The update appears as a normal HA update entity.
+3. Publish a GitHub Release with the signed `ha-mini-display.bin` and a small `manifest.json` (`version`, `secure_version`, `size`, `sha256`, asset URL).
 
-Transport trade-off:
-- **Zigbee OTA**: no Wi-Fi credentials on the device, works through HA. Slow: ~1.5 MB at a few KB/s (Espressif measured up to ~8 KB/s with tuning, [docs](https://docs.espressif.com/projects/esp-zigbee-sdk/en/latest/esp32/user-guide/zcl_ota_upgrade.html)), so several minutes to tens of minutes. Device stays awake (on USB) during transfer.
-- **Wi-Fi pull from GitHub**: fast, but needs stored Wi-Fi credentials and pauses Zigbee because the radio is shared.
-- In both cases the signature is checked on the device, so the transport does not need to be trusted.
+Device update flow:
+1. **Trigger**: HA writes `ota_check = 1` on the custom cluster (a button entity from the ZHA quirk), or a daily auto-check runs. Auto-checks run only on USB power or battery above 50 %.
+2. Device brings Wi-Fi up (station only), fetches `https://github.com/lukasdiem/ha-mini-display/releases/latest/download/manifest.json`, and compares versions.
+3. If newer: downloads the signed bin with `esp_https_ota` (follows GitHub's redirect to its asset CDN) into the inactive OTA slot. Shows a progress screen.
+4. Signature, then SHA-256 check, then switch boot partition and reboot. The new app marks itself valid only after it rejoins Zigbee and draws a frame; otherwise the bootloader rolls back (`CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE`).
+5. Wi-Fi is switched off again. Status (`idle / checking / downloading % / failed:<reason>`) and the running version are reported back as custom cluster attributes, so HA shows them as sensors.
 
-First flash is over USB with `idf.py` plus a one-time script that enables secure boot (documented in `docs/flashing.md` later).
+Radio trade-off: Wi-Fi and 802.15.4 share one radio on the C6. ESP-IDF's coexistence time-slices them, but the design simply treats Zigbee as paused for the ~1 minute the update takes; the parent buffers messages and the device rejoins afterwards.
+
+Wi-Fi credentials:
+- Not compiled into the firmware (builds are public and identical for everyone).
+- Written once from HA through write-only custom cluster attributes (`wifi_ssid`, `wifi_psk`), carried over the encrypted Zigbee network, stored in encrypted NVS. USB serial console as a fallback for first setup.
+
+First flash is over USB with `idf.py` plus a one-time script that enables secure boot and flash encryption (documented in `docs/flashing.md` later).
 
 ## 7. Dependencies
 
 | Dependency | Source | Purpose |
 |---|---|---|
 | ESP-IDF v5.5.x (LTS) or newer | Espressif | SDK, FreeRTOS, secure boot, OTA, power management |
-| `espressif/esp-zigbee-lib` + `esp-zboss-lib` | IDF Component Registry | Zigbee end device, ZCL, OTA client |
+| `espressif/esp-zigbee-lib` + `esp-zboss-lib` | IDF Component Registry | Zigbee end device, ZCL |
+| `esp_https_ota`, `esp_wifi`, cert bundle | ESP-IDF (built in) | Signed OTA over Wi-Fi |
 | `lvgl/lvgl` 9.x | IDF Component Registry | UI |
 | `espressif/esp_lvgl_port` | IDF Component Registry | LVGL tick/task, display + touch glue |
 | JD9853 `esp_lcd` driver | `mydazy/esp_lcd_jd9853` or Waveshare demo, vendored | Panel init |
@@ -159,7 +171,7 @@ First flash is over USB with `idf.py` plus a one-time script that enables secure
 | QMI8658 driver | small in-repo driver | Wake on tap/tilt |
 | LVGL SDL simulator | lvgl | Develop UI on desktop |
 | GitHub Actions: `espressif/esp-idf-ci-action`, `softprops/action-gh-release` | GitHub | Build, sign, release |
-| ZHA (zigpy, quirks v2) | HA side | Custom cluster quirk + OTA provider |
+| ZHA (zigpy, quirks v2) | HA side | Custom cluster quirk |
 
 Third-party drivers are vendored (copied in with license) so a vanished registry package can't break builds.
 
@@ -172,7 +184,8 @@ firmware/
     core/          state_store, power_manager, settings
     ui/            app_manager, theme, fonts
     apps/clock/ apps/alert/ apps/laundry/
-    zigbee/        clusters, time sync, ota
+    zigbee/        clusters, time sync
+    ota/           Wi-Fi bring-up, manifest check, esp_https_ota
     drivers/       jd9853, axs5106l, qmi8658, battery
   sdkconfig.defaults, partitions.csv (factory-less, ota_0/ota_1)
 sim/               LVGL SDL simulator build of ui/ + apps/
