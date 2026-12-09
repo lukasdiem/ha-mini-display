@@ -179,7 +179,10 @@ Radio trade-off: Wi-Fi and 802.15.4 share one radio on the C6. ESP-IDF's coexist
 
 Wi-Fi credentials:
 - Not compiled into the firmware (builds are public and identical for everyone).
-- Written once from HA through write-only custom cluster attributes (`wifi_ssid`, `wifi_psk`), carried over the encrypted Zigbee network, stored in encrypted NVS. USB serial console as a fallback for first setup.
+- Normal path: written once from HA through write-only custom cluster attributes (`wifi_ssid`, `wifi_psk`), carried over the encrypted Zigbee network, stored in encrypted NVS.
+- **Fallback on the device** (if Zigbee pairing or HA provisioning fails): Settings > Wi-Fi shows a scan list of nearby networks (strongest first, lock icon for secured ones). Picking one opens a password field with LVGL's on-screen keyboard, shown in landscape for usable key size, with a show/hide toggle. The device tests the connection, then saves on success or shows the error.
+- **Recovery mode**: holding BOOT (GPIO8) during power-up, or choosing it in settings, starts a screen with: Wi-Fi setup (above), "Update now from GitHub", and "Reset Zigbee pairing". This lets a device with broken Zigbee still fetch a fixed signed firmware.
+- USB serial console as a last resort.
 
 First flash is over USB with `idf.py` plus a one-time script that enables secure boot and flash encryption (documented in `docs/flashing.md` later).
 
