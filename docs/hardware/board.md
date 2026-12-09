@@ -12,7 +12,8 @@ Vendor docs: [Waveshare wiki](https://docs.waveshare.com/ESP32-C6-Touch-LCD-1.47
 | Touch | AXS5106L capacitive, I2C |
 | Motion sensor | QMI8658A 6-axis IMU, used to wake the display on tap or tilt |
 | Power | USB-C, ETA6098 LiPo charger, battery voltage readable over ADC |
-| Button | BOOT, used for pairing, restart and recovery |
+| Buttons | BOOT and RESET, side-push switches on the two long edges near the USB end. BOOT is used for pairing, restart and recovery |
+| Size | Module outline 24.55 x 44.5 mm, USB-C on a short edge, 4 M2 x 4 brass standoffs on the back (17.0 x 39.0 mm pattern) |
 
 !!! note "Wi-Fi and Zigbee share one radio"
     The ESP32-C6 has a single 2.4 GHz radio path. Zigbee pauses for about a minute while the
@@ -33,8 +34,13 @@ pin map.
 
 ## Battery
 
-The display runs from USB or from a single-cell LiPo (3.7 V) on the board's battery connector.
-It detects which one it is on and picks a sleep policy (see [Settings > Sleep](../settings.md#sleep)):
+The display runs from USB or from a single-cell LiPo. The board has **no battery connector**:
+the battery is soldered to the **VBAT** and **GND** through-holes.
+
+The case is sized for an **LP402535** cell (3.7 V, 320 mAh, 25.5 x 37 x 4.3 mm). Check the
+polarity before soldering; a reversed cell can damage the charger.
+
+The display detects which one it is on and picks a sleep policy (see [Settings > Sleep](../settings.md#sleep)):
 
 - **On USB** it never deep-sleeps, so alerts show within seconds.
 - **On battery** it dims, then deep-sleeps after a while and wakes every few minutes to check
