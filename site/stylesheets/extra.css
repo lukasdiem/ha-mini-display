@@ -1,0 +1,68 @@
+/* Midnight Teal: the same palette as the device UI (ui/theme). */
+:root {
+  --hamd-bg: #0A0E13;
+  --hamd-surface-1: #151B23;
+  --hamd-surface-2: #1F2731;
+  --hamd-line: #2A3441;
+  --hamd-text: #EEF2F6;
+  --hamd-muted: #9AA7B5;
+  --hamd-teal: #2DD4BF;
+  --hamd-teal-dark: #0F8F80;
+  --hamd-washer: #60A5FA;
+  --hamd-dryer: #FB923C;
+  --hamd-alert: #FFB020;
+  --hamd-red: #F87171;
+  --hamd-ok: #34D399;
+}
+
+/* Light scheme: teal accents on white */
+[data-md-color-scheme="default"] {
+  --md-primary-fg-color: var(--hamd-bg);
+  --md-primary-fg-color--light: var(--hamd-surface-2);
+  --md-primary-fg-color--dark: #000;
+  --md-primary-bg-color: var(--hamd-text);
+  --md-accent-fg-color: var(--hamd-teal-dark);
+  --md-typeset-a-color: var(--hamd-teal-dark);
+}
+
+/* Dark scheme: the device's own colors */
+[data-md-color-scheme="slate"] {
+  --md-hue: 213;
+  --md-default-bg-color: var(--hamd-bg);
+  --md-default-fg-color--light: var(--hamd-muted);
+  --md-code-bg-color: var(--hamd-surface-1);
+  --md-footer-bg-color: var(--hamd-surface-1);
+  --md-footer-bg-color--dark: var(--hamd-bg);
+  --md-primary-fg-color: var(--hamd-surface-1);
+  --md-primary-fg-color--light: var(--hamd-surface-2);
+  --md-primary-fg-color--dark: var(--hamd-bg);
+  --md-primary-bg-color: var(--hamd-text);
+  --md-accent-fg-color: var(--hamd-teal);
+  --md-typeset-a-color: var(--hamd-teal);
+  --md-typeset-table-color: var(--hamd-line);
+}
+[data-md-color-scheme="slate"] .md-header,
+[data-md-color-scheme="slate"] .md-tabs { border-bottom: 1px solid var(--hamd-line); }
+[data-md-color-scheme="slate"] .md-typeset table:not([class]) { background: var(--hamd-surface-1); }
+[data-md-color-scheme="slate"] .md-typeset table:not([class]) th { background: var(--hamd-surface-2); }
+
+.md-typeset { font-feature-settings: "tnum" 1; }
+.md-typeset h1 { font-weight: 800; letter-spacing: -0.02em; color: var(--md-default-fg-color) !important; }
+[data-md-color-scheme="slate"] .md-typeset .md-button:not(.md-button--primary) { color: var(--hamd-text); border-color: var(--hamd-line); }
+[data-md-color-scheme="slate"] .md-typeset .md-button:not(.md-button--primary):hover { color: var(--hamd-teal); border-color: var(--hamd-teal); }
+.md-typeset .md-button--primary { background: var(--hamd-teal); border-color: var(--hamd-teal); color: var(--hamd-bg); }
+.md-typeset .md-button--primary:hover { background: #5EEAD4; border-color: #5EEAD4; color: var(--hamd-bg); }
+
+/* Device screenshots: shown at true 172 x 320 size (images are 2x) */
+.screens { display: flex; flex-wrap: wrap; gap: 1.2rem; margin: 1rem 0 1.5rem; }
+.screens figure { margin: 0; text-align: center; }
+.screens img { width: 172px; border-radius: 22px; box-shadow: 0 0 0 6px #05080B, 0 6px 20px rgba(0,0,0,.35); }
+.screens img.wide { width: 320px; }
+.screens figcaption { font-size: .72rem; color: var(--md-default-fg-color--light); margin-top: .7rem; max-width: 190px; }
+
+/* Hero on the home page */
+.hero { display: flex; gap: 2.5rem; align-items: center; flex-wrap: wrap; }
+.hero > div:first-child { flex: 1 1 280px; }
+.hero > .screens { flex: 0 1 auto; flex-wrap: nowrap; margin: 0; }
+@media (max-width: 700px) { .hero > .screens { flex-wrap: wrap; } }
+.hero .tagline { font-size: 1.15rem; color: var(--md-default-fg-color--light); }

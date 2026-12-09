@@ -1,0 +1,2124 @@
+
+
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="A tiny Zigbee display for Home Assistant on the Waveshare ESP32-C6 1.47&quot; touch board.">
+      
+      
+      
+        <link rel="canonical" href="https://lukasdiem.github.io/ha-mini-display/design/">
+      
+      
+      
+      
+        <link rel="prev" href="../adding-a-language/">
+      
+      
+        <link rel="next" href="../contributing-docs/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/favicon.svg">
+      <meta name="generator" content="zensical-0.1.6">
+    
+    
+      
+        <title>Software design - HA Mini Display</title>
+      
+    
+    
+      
+        
+      
+      <link rel="stylesheet" href="../assets/stylesheets/modern/main.66234c7e.min.css">
+      
+        
+          
+        
+        <link rel="stylesheet" href="../assets/stylesheets/modern/palette.b60ce83d.min.css">
+      
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,500,500i,700,700i%7CJetBrains+Mono:400,400i,700,700i&amp;display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce((e,t)=>(e<<5)-e+t.charCodeAt(0),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer" aria-hidden="true"></label>
+    <div data-md-component="skip">
+      <a href="#__skip" class="md-skip">
+        Skip to content
+      </a>
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="./.." title="HA Mini Display" class="md-header__button md-logo" aria-label="HA Mini Display" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-menu" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg>
+      <span class="md-visually-hidden">Navigation</span>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            HA Mini Display
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Software design
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-sun-moon" viewBox="0 0 24 24"><path d="M12 2v2M14.837 16.385a6 6 0 1 1-7.223-7.222c.624-.147.97.66.715 1.248a4 4 0 0 0 5.26 5.259c.589-.255 1.396.09 1.248.715M16 12a4 4 0 0 0-4-4M19 5l-1.256 1.256M20 12h2"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_2" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-moon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Use system setting"  type="radio" name="__palette" id="__palette_2">
+    
+      <label class="md-header__button md-icon" title="Use system setting" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+          <span class="md-visually-hidden">Search</span>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog" aria-label="Search">
+  <button type="button" class="md-search__button">
+    Search
+  </button>
+</div>
+      
+    
+    <div class="md-header__source">
+      
+        <a href="https://github.com/lukasdiem/ha-mini-display" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M216.5 362.5c-66-8-112.5-55.5-112.5-117 0-25 9-52 24-70-6.5-16.5-5.5-51.5 2-66 20-2.5 47 8 63 22.5 19-6 39-9 63.5-9s44.5 3 62.5 8.5c15.5-14 43-24.5 63-22 7 13.5 8 48.5 1.5 65.5 16 19 24.5 44.5 24.5 70.5 0 61.5-46.5 108-113.5 116.5 17 11 28.5 35 28.5 62.5v52c0 15 12.5 23.5 27.5 17.5C441 459.5 512 369 512 257 512 115.5 397 0 255.5 0S0 115.5 0 257c0 111 70.5 203 165.5 237.5 13.5 5 26.5-4 26.5-17.5v-40c-7 3-16 5-24 5-33 0-52.5-18-66.5-51.5-5.5-13.5-11.5-21.5-23-23-6-.5-8-3-8-6 0-6 10-10.5 20-10.5 14.5 0 27 9 40 27.5 10 14.5 20.5 21 33 21s20.5-4.5 32-16c8.5-8.5 15-16 21-21"/></svg>
+  </div>
+  <div class="md-source__repository">
+    lukasdiem/ha-mini-display
+  </div>
+</a>
+      
+    </div>
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="./.." title="HA Mini Display" class="md-nav__button md-logo" aria-label="HA Mini Display" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+
+    </a>
+    HA Mini Display
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/lukasdiem/ha-mini-display" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M216.5 362.5c-66-8-112.5-55.5-112.5-117 0-25 9-52 24-70-6.5-16.5-5.5-51.5 2-66 20-2.5 47 8 63 22.5 19-6 39-9 63.5-9s44.5 3 62.5 8.5c15.5-14 43-24.5 63-22 7 13.5 8 48.5 1.5 65.5 16 19 24.5 44.5 24.5 70.5 0 61.5-46.5 108-113.5 116.5 17 11 28.5 35 28.5 62.5v52c0 15 12.5 23.5 27.5 17.5C441 459.5 512 369 512 257 512 115.5 397 0 255.5 0S0 115.5 0 257c0 111 70.5 203 165.5 237.5 13.5 5 26.5-4 26.5-17.5v-40c-7 3-16 5-24 5-33 0-52.5-18-66.5-51.5-5.5-13.5-11.5-21.5-23-23-6-.5-8-3-8-6 0-6 10-10.5 20-10.5 14.5 0 27 9 40 27.5 10 14.5 20.5 21 33 21s20.5-4.5 32-16c8.5-8.5 15-16 21-21"/></svg>
+  </div>
+  <div class="md-source__repository">
+    lukasdiem/ha-mini-display
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Overview
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Getting started
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Getting started
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../hardware/board/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Hardware
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../setup/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Set up with Home Assistant
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../wifi/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Wi-Fi setup and recovery
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Using the display
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Using the display
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../screens/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Screens and apps
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../settings/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Settings
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../updates/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Updates (OTA)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Contributing
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Contributing
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adding-a-language/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Adding a language
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Software design
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="././" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Software design
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-hardware-facts-that-drive-the-design" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        1. Hardware facts that drive the design
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-framework-decision-esp-idf-lvgl-9-decided" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        2. Framework decision: <strong>ESP-IDF + LVGL 9</strong> (decided)
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-architecture" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        3. Architecture
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. Architecture">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#30-language-and-coding-rules" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        3.0 Language and coding rules
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#31-modular-apps-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        3.1 Modular "apps" model
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#32-first-apps" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        3.2 First apps
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#33-translations-i18n" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        3.3 Translations (i18n)
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-home-assistant-device-over-zigbee" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        4. Home Assistant &lt;-&gt; device over Zigbee
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4. Home Assistant &lt;-&gt; device over Zigbee">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#41-settings" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        4.1 Settings
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-power-strategy-usb-and-battery-switched-automatically-decided" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        5. Power strategy: <strong>USB and battery, switched automatically</strong> (decided)
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-signed-ota-pipeline-wi-fi-pull-from-github-releases-decided" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        6. Signed OTA pipeline: <strong>Wi-Fi pull from GitHub Releases</strong> (decided)
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-dependencies" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        7. Dependencies
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="7. Dependencies">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#71-platform-and-system-espressif" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        7.1 Platform and system (Espressif)
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#72-display-touch-sensors-ui" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        7.2 Display, touch, sensors, UI
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#73-build-ci-ha-side" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        7.3 Build, CI, HA side
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#74-what-stays-custom-and-why" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        7.4 What stays custom, and why
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-build-and-maintainability" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        8. Build and maintainability
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#9-repository-layout-planned" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        9. Repository layout (planned)
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#10-design-language-to-decide-next" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        10. Design language (to decide next)
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contributing-docs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Docs site
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  
+                    
+                    
+                    
+                      
+                    
+                    
+                      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+                      <div class="md-sidebar-button__wrapper">
+                        <label class="md-sidebar-button" for="__toc"></label>
+                      </div>
+                    
+                  
+                  <div class="md-sidebar__inner">
+                    
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-hardware-facts-that-drive-the-design" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        1. Hardware facts that drive the design
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-framework-decision-esp-idf-lvgl-9-decided" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        2. Framework decision: <strong>ESP-IDF + LVGL 9</strong> (decided)
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-architecture" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        3. Architecture
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. Architecture">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#30-language-and-coding-rules" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        3.0 Language and coding rules
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#31-modular-apps-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        3.1 Modular "apps" model
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#32-first-apps" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        3.2 First apps
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#33-translations-i18n" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        3.3 Translations (i18n)
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-home-assistant-device-over-zigbee" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        4. Home Assistant &lt;-&gt; device over Zigbee
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4. Home Assistant &lt;-&gt; device over Zigbee">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#41-settings" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        4.1 Settings
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-power-strategy-usb-and-battery-switched-automatically-decided" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        5. Power strategy: <strong>USB and battery, switched automatically</strong> (decided)
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-signed-ota-pipeline-wi-fi-pull-from-github-releases-decided" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        6. Signed OTA pipeline: <strong>Wi-Fi pull from GitHub Releases</strong> (decided)
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-dependencies" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        7. Dependencies
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="7. Dependencies">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#71-platform-and-system-espressif" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        7.1 Platform and system (Espressif)
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#72-display-touch-sensors-ui" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        7.2 Display, touch, sensors, UI
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#73-build-ci-ha-side" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        7.3 Build, CI, HA side
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#74-what-stays-custom-and-why" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        7.4 What stays custom, and why
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-build-and-maintainability" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        8. Build and maintainability
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#9-repository-layout-planned" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        9. Repository layout (planned)
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#10-design-language-to-decide-next" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        10. Design language (to decide next)
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+  
+
+
+  <nav class="md-path" aria-label="Navigation" >
+    <ol class="md-path__list">
+      
+        
+  
+  
+    <li class="md-path__item">
+      <a href="./.." class="md-path__link">
+        
+  
+  <span class="md-ellipsis">
+    Overview
+  </span>
+
+      </a>
+    </li>
+  
+
+      
+      
+        
+  
+  
+    
+    
+    
+    
+    
+      <li class="md-path__item">
+        <a href="../adding-a-language/" class="md-path__link">
+          
+  
+  <span class="md-ellipsis">
+    Contributing
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ol>
+  </nav>
+
+              
+              <article class="md-content__inner md-typeset">
+                <a id="__skip" tabindex="-1"></a>
+                
+                  
+
+  
+    <a href="https://github.com/lukasdiem/ha-mini-display/edit/main/docs/design.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
+      
+      <span aria-hidden="true">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-file-pen" viewBox="0 0 24 24"><path d="M12.659 22H18a2 2 0 0 0 2-2V8a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 14 2H6a2 2 0 0 0-2 2v9.34"/><path d="M14 2v5a1 1 0 0 0 1 1h5M10.378 12.622a1 1 0 0 1 3 3.003L8.36 20.637a2 2 0 0 1-.854.506l-2.867.837a.5.5 0 0 1-.62-.62l.836-2.869a2 2 0 0 1 .506-.853z"/></svg>
+      </span>
+      <span class="md-visually-hidden">Edit this page</span>
+    </a>
+  
+  
+
+
+<h1 id="ha-mini-display-software-design">ha-mini-display: software design<a class="headerlink" href="#ha-mini-display-software-design" title="Permanent link">&para;</a></h1>
+<p>Status: <strong>decisions made</strong> (framework, ZHA, power, OTA). Design language follows separately.
+No firmware is implemented yet.</p>
+<h2 id="1-hardware-facts-that-drive-the-design">1. Hardware facts that drive the design<a class="headerlink" href="#1-hardware-facts-that-drive-the-design" title="Permanent link">&para;</a></h2>
+<p>Board: Waveshare ESP32-C6-Touch-LCD-1.47 (<a href="https://docs.waveshare.com/ESP32-C6-Touch-LCD-1.47">wiki</a>).</p>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Detail</th>
+<th>Consequence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SoC</td>
+<td>ESP32-C6, 512 KB SRAM, 8 MB flash, <strong>no PSRAM</strong></td>
+<td>LVGL uses partial draw buffers (~1/10 screen), not a full 110 KB framebuffer</td>
+</tr>
+<tr>
+<td>Radio</td>
+<td>Wi-Fi 6 and 802.15.4 share <strong>one</strong> RF path</td>
+<td>Zigbee and Wi-Fi time-share; Wi-Fi use pauses Zigbee</td>
+</tr>
+<tr>
+<td>LCD</td>
+<td>JD9853, 172x320, SPI (CS 14, DC 15, RST 22, BL 23)</td>
+<td>Panel has its own GRAM, so the MCU can sleep while a static image stays on screen; backlight is the main power draw</td>
+</tr>
+<tr>
+<td>Touch</td>
+<td>AXS5106L, I2C (SDA 18, SCL 19), INT <strong>GPIO21</strong>, RST 20</td>
+<td>GPIO21 can wake from <strong>light sleep only</strong>; deep sleep wake on the C6 is limited to GPIO0 to 7 (<a href="https://docs.espressif.com/projects/esp-idf/en/v5.5.5/esp32c6/api-reference/system/sleep_modes.html">ESP-IDF sleep modes</a>)</td>
+</tr>
+<tr>
+<td>IMU</td>
+<td>QMI8658A, INT1 GPIO5, INT2 GPIO6</td>
+<td>Tap or tilt can wake from deep sleep (GPIO5/6 are LP IOs)</td>
+</tr>
+<tr>
+<td>Power</td>
+<td>ETA6098 charger, battery ADC on GPIO0 (VBAT = 3 x ADC)</td>
+<td>Firmware can detect USB vs battery and pick a sleep policy</td>
+</tr>
+<tr>
+<td>Button</td>
+<td>BOOT on GPIO8</td>
+<td>Usable as a "pair / reset" button while awake</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-framework-decision-esp-idf-lvgl-9-decided">2. Framework decision: <strong>ESP-IDF + LVGL 9</strong> (decided)<a class="headerlink" href="#2-framework-decision-esp-idf-lvgl-9-decided" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>ESP-IDF + LVGL 9</th>
+<th>PlatformIO (ESP-IDF)</th>
+<th>ESPHome + LVGL</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Zigbee</td>
+<td>Full esp-zigbee-sdk: custom clusters, sleepy end device, OTA client</td>
+<td>Same code</td>
+<td><a href="https://esphome.io/components/zigbee/">Zigbee component</a> on C6 exposes only binary_sensor, sensor, switch, number; docs say H2 is more reliable than C6</td>
+</tr>
+<tr>
+<td>Zigbee OTA</td>
+<td>Yes (ZCL OTA Upgrade cluster)</td>
+<td>Yes</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Signed apps / secure boot</td>
+<td>Native (Secure Boot v2, signed app images)</td>
+<td>Possible, less documented</td>
+<td>Not supported out of the box</td>
+</tr>
+<tr>
+<td>Board drivers</td>
+<td>ESP-IDF components exist for JD9853 and AXS5106L, plus Waveshare's IDF demo</td>
+<td>Same</td>
+<td>JD9853 not in <code>mipi_spi</code>; AXS5106 touch only in an unmerged docs preview</td>
+</tr>
+<tr>
+<td>Effort</td>
+<td>Most code, best control</td>
+<td>Same code, slower to pick up new IDF releases</td>
+<td>Least code, but hits the limits above</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Recommendation: plain ESP-IDF (v5.5 LTS line or newer) with the IDF Component Manager</strong>, built locally with <code>idf.py</code> and in CI with <code>espressif/esp-idf-ci-action</code>. ESPHome cannot cover Zigbee OTA, signing, or a rich HA-to-device data model today. PlatformIO adds a layer without adding capability.</p>
+<h2 id="3-architecture">3. Architecture<a class="headerlink" href="#3-architecture" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>+-------------------------------------------------------------+
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>| apps/            clock | alert | laundry | (future apps)      |
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>|   each implements app_t: init, show, hide, on_state, priority |
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>+-------------------------------------------------------------+
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>| ui/  app_manager (stack + priority), theme (colors, fonts),   |
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>|      transitions, LVGL screen per app                         |
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>+-------------------------------------------------------------+
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>| core/ state_store (typed key/value + change events)           |
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>|       power_manager (sleep policy, backlight, wake sources)   |
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>|       settings (NVS: clockface, brightness, timeouts)         |
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>+-------------------------------------------------------------+
+<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>| zigbee/ endpoint + clusters, time sync; ota/ Wi-Fi https OTA |
+<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>| drivers/ jd9853 panel, axs5106l touch, qmi8658 imu, battery   |
+<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>+-------------------------------------------------------------+
+<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>| ESP-IDF, FreeRTOS, LVGL 9 (esp_lvgl_port), esp-zigbee-sdk     |
+<a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>+-------------------------------------------------------------+
+</code></pre></div>
+<p>Data flows one way: <strong>Zigbee attribute write -&gt; state_store -&gt; event -&gt; app_manager -&gt; apps</strong>.
+Apps never touch Zigbee directly. That keeps apps testable and lets the UI be developed in an
+LVGL desktop simulator (SDL) with a fake state_store.</p>
+<h3 id="30-language-and-coding-rules">3.0 Language and coding rules<a class="headerlink" href="#30-language-and-coding-rules" title="Permanent link">&para;</a></h3>
+<p>Firmware is written in <strong>C++20</strong> (ESP-IDF's GCC toolchain supports it; set explicitly in CMake). Rules for a small MCU without PSRAM:</p>
+<ul>
+<li><strong>No exceptions, no RTTI</strong> (ESP-IDF defaults). Errors are returned as <code>esp_err_t</code> or a small <code>Result&lt;T&gt;</code> type.</li>
+<li><strong>No heap allocation after startup</strong> where avoidable: apps, faces and drivers are static objects; containers are fixed-size (<code>std::array</code>, a small ring buffer). LVGL keeps its own pool.</li>
+<li>Use classes, <code>enum class</code>, <code>constexpr</code>, <code>std::string_view</code>, <code>std::span</code>, RAII guards (e.g. LVGL lock, I2C transaction). Avoid <code>&lt;iostream&gt;</code> and heavy STL pieces that pull in code size.</li>
+<li><strong>C APIs are wrapped thinly, not hidden</strong>:</li>
+<li>LVGL: apps use LVGL's C API directly inside <code>build()</code>; a few helpers in <code>ui/</code> (themed card, label, arc, <code>LvglLock</code> RAII for the LVGL mutex). No full C++ widget wrapper, which would cost flash and lag LVGL releases.</li>
+<li>Zigbee SDK: its C callbacks go to one <code>ZigbeeDevice</code> singleton that decodes attribute writes and pushes typed values into <code>StateStore</code>. Apps never see Zigbee types.</li>
+<li>Drivers: each a small class over the <code>esp_lcd</code> / <code>i2c_master</code> C API.</li>
+<li>Formatting with <code>clang-format</code>, static checks with <code>clang-tidy</code> in CI.</li>
+</ul>
+<h3 id="31-modular-apps-model">3.1 Modular "apps" model<a class="headerlink" href="#31-modular-apps-model" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="k">namespace</span><span class="w"> </span><span class="nn">hamd</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">Priority</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="kt">uint8_t</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">None</span><span class="p">,</span><span class="w"> </span><span class="n">Idle</span><span class="p">,</span><span class="w"> </span><span class="n">Info</span><span class="p">,</span><span class="w"> </span><span class="n">Alert</span><span class="w"> </span><span class="p">};</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="k">class</span><span class="w"> </span><span class="nc">App</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="k">public</span><span class="o">:</span>
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="w">    </span><span class="k">virtual</span><span class="w"> </span><span class="o">~</span><span class="n">App</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">default</span><span class="p">;</span>
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="w">    </span><span class="k">virtual</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">string_view</span><span class="w"> </span><span class="nf">id</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w">      </span><span class="c1">// "clock", "alert", "laundry"</span>
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="w">    </span><span class="k">virtual</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">build</span><span class="p">(</span><span class="n">lv_obj_t</span><span class="o">*</span><span class="w"> </span><span class="n">screen</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w">      </span><span class="c1">// create widgets once</span>
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="w">    </span><span class="k">virtual</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">onShow</span><span class="p">()</span><span class="w"> </span><span class="p">{}</span><span class="w">                       </span><span class="c1">// start timers/animations</span>
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="w">    </span><span class="k">virtual</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">onHide</span><span class="p">()</span><span class="w"> </span><span class="p">{}</span><span class="w">                       </span><span class="c1">// stop timers</span>
+<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="w">    </span><span class="k">virtual</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">onState</span><span class="p">(</span><span class="n">StateKey</span><span class="w"> </span><span class="n">key</span><span class="p">)</span><span class="w"> </span><span class="p">{}</span><span class="w">          </span><span class="c1">// react to state changes</span>
+<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="w">    </span><span class="k">virtual</span><span class="w"> </span><span class="n">Priority</span><span class="w"> </span><span class="nf">wantsFocus</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w">       </span><span class="c1">// asked after every state change</span>
+<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a><span class="p">};</span>
+<a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>
+<a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="p">}</span><span class="w"> </span><span class="c1">// namespace hamd</span>
+</code></pre></div>
+<ul>
+<li>Apps are statically allocated objects registered in <code>apps/registry.cpp</code>. Adding an app means one new folder and one table entry.</li>
+<li><strong>app_manager</strong> asks every app for <code>want_focus()</code> after each state change and shows the highest priority.</li>
+<li><code>ALERT</code> (hood running): takes over immediately, wakes the backlight, stays until the state clears.</li>
+<li><code>INFO</code> (washer/dryer running): shown on wake or touch, rotates if several apps want INFO.</li>
+<li><code>IDLE</code> (clock): the fallback.</li>
+<li>Touch gestures: swipe left/right cycles apps that want focus; long press opens settings (clockface, brightness).</li>
+</ul>
+<h3 id="32-first-apps">3.2 First apps<a class="headerlink" href="#32-first-apps" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>App</th>
+<th>Inputs</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Clock</td>
+<td>Zigbee Time cluster (UTC + time zone/DST from coordinator), settings.clockface</td>
+<td>Faces are subclasses of <code>ClockFace</code> (<code>clock/faces/digital_*.cpp</code>, <code>analog_*.cpp</code>), selected in settings or from HA</td>
+</tr>
+<tr>
+<td>Alert</td>
+<td><code>alert.active</code>, <code>alert.kind</code> (e.g. HOOD)</td>
+<td>Full screen, high contrast, "Don't light the fireplace" message, pulsing accent; never sleeps while active</td>
+</tr>
+<tr>
+<td>Laundry</td>
+<td><code>washer.remaining_min</code>, <code>dryer.remaining_min</code>, <code>*.state</code></td>
+<td>Ring progress per machine; hides when both idle; optional "done" banner</td>
+</tr>
+</tbody>
+</table>
+<h3 id="33-translations-i18n">3.3 Translations (i18n)<a class="headerlink" href="#33-translations-i18n" title="Permanent link">&para;</a></h3>
+<p>English is the default, German ships from day one, more languages are a file away.</p>
+<ul>
+<li><strong>String tables</strong> with LVGL's <a href="https://github.com/lvgl/lv_i18n"><code>lv_i18n</code></a>: one YAML file per language (<code>i18n/en.yml</code>, <code>i18n/de.yml</code>), compiled to C at build time. Code uses <code>_("alert.hood.title")</code>; plural forms (e.g. "1 Minute / 5 Minuten") are handled. </li>
+<li><strong>Adding a language = adding one file.</strong> Copy <code>i18n/en.yml</code> to e.g. <code>i18n/fr.yml</code> and translate it. Everything else is derived at build time:</li>
+<li>the C string tables (<code>lv_i18n compile</code>),</li>
+<li>the <code>language</code> enum and the list in the settings app and HA select (generated from the files present, ordered by a fixed code list so existing values never shift),</li>
+<li>the font glyph set: a build script scans all language files and passes exactly the characters used to <code>lv_font_conv</code>, so new letters (é, ł, ...) get included automatically.</li>
+<li>Missing keys fall back to English at runtime. CI reports coverage per language and fails only for languages marked <code>complete: true</code> in the file header, so a partial translation can land and improve over time.</li>
+<li><code>docs/adding-a-language.md</code> walks through it.</li>
+<li><strong>Language choice</strong>: a <code>language</code> setting (custom cluster attribute, select entity in HA) plus the on-device settings app. HA doesn't push its own UI language to Zigbee devices, so the HA blueprint can set it once from your HA language; default <code>en</code>.</li>
+<li><strong>Locale formatting</strong> goes with the language: weekday and month names, date order (Mi., 9. Dez. vs Wed, Dec 9), 24 h vs 12 h (own setting, default 24 h for German).</li>
+<li><strong>Text from HA</strong>: the alert app also accepts an optional <code>alert_text</code> string attribute, so an automation can send its own wording (in any language) instead of the built-in text.</li>
+<li><strong>Fonts</strong>: generated with LVGL's font converter, subset to the characters the language files actually use plus digits and symbols (°, €, en dash), so German umlauts and ß render correctly without wasting flash. Scripts outside Latin/Cyrillic/Greek (e.g. CJK) would need a larger font and are out of scope for now.</li>
+<li><strong>Text must fit, checked automatically</strong>: German strings are often 30 to 40 % longer than English. Rules:</li>
+<li>Every label has a fixed max width and a defined overflow mode (wrap to N lines or shrink to a smaller font step, never clip silently).</li>
+<li>A CI job renders every screen in every language in the headless LVGL simulator and fails if any label overflows its box; it uploads screenshots per language so layouts can be reviewed in the PR.</li>
+<li>Design rule: short labels, numbers and icons first, words second.</li>
+</ul>
+<h2 id="4-home-assistant-device-over-zigbee">4. Home Assistant &lt;-&gt; device over Zigbee<a class="headerlink" href="#4-home-assistant-device-over-zigbee" title="Permanent link">&para;</a></h2>
+<p>The device is a Zigbee <strong>end device</strong> (sleepy when idle). It exposes one endpoint with:</p>
+<ul>
+<li>Standard clusters: Basic, Identify, Power Configuration (battery %), <strong>Time (client)</strong> for clock sync.</li>
+<li>One <strong>manufacturer-specific cluster</strong> (<code>0xFC00</code>, private manufacturer code) with writable attributes:</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Attr</th>
+<th>Type</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0x0000 alert_active</td>
+<td>bool</td>
+<td>Show alert app</td>
+</tr>
+<tr>
+<td>0x0001 alert_kind</td>
+<td>enum8</td>
+<td>HOOD, ...</td>
+</tr>
+<tr>
+<td>0x0010 washer_remaining</td>
+<td>uint16 (min, 0xFFFF = idle)</td>
+<td></td>
+</tr>
+<tr>
+<td>0x0011 dryer_remaining</td>
+<td>uint16 (min, 0xFFFF = idle)</td>
+<td></td>
+</tr>
+<tr>
+<td>0x0020 clockface</td>
+<td>enum8</td>
+<td>Selected face</td>
+</tr>
+<tr>
+<td>0x0021 brightness</td>
+<td>uint8</td>
+<td>Backlight %</td>
+</tr>
+<tr>
+<td>0x0022 idle_timeout</td>
+<td>uint16 (s)</td>
+<td>Backlight off delay</td>
+</tr>
+<tr>
+<td>0x0023 default_app</td>
+<td>enum8</td>
+<td>App shown when idle (clock, laundry, ...)</td>
+</tr>
+<tr>
+<td>0x0024 alert_mask</td>
+<td>bitmap32</td>
+<td>Alert kinds this display shows (bit per kind)</td>
+</tr>
+<tr>
+<td>0x0025 sleep_mode</td>
+<td>enum8</td>
+<td>never, light_only, deep_after_idle</td>
+</tr>
+<tr>
+<td>0x0026 deep_sleep_after</td>
+<td>uint16 (min)</td>
+<td>Idle time before deep sleep (battery only)</td>
+</tr>
+<tr>
+<td>0x0027 deep_wake_interval</td>
+<td>uint16 (min)</td>
+<td>Timer wake to poll for alerts while in deep sleep</td>
+</tr>
+<tr>
+<td>0x0028 auto_update</td>
+<td>bool</td>
+<td>Daily/periodic update check on or off</td>
+</tr>
+<tr>
+<td>0x0029 update_interval</td>
+<td>uint16 (h)</td>
+<td>Hours between automatic checks</td>
+</tr>
+<tr>
+<td>0x002A language</td>
+<td>enum8</td>
+<td>en, de, ...</td>
+</tr>
+<tr>
+<td>0x002B time_format</td>
+<td>enum8</td>
+<td>24h, 12h</td>
+</tr>
+<tr>
+<td>0x0002 alert_text</td>
+<td>string</td>
+<td>Optional custom alert text from HA</td>
+</tr>
+<tr>
+<td>0x0030 ota_check</td>
+<td>uint8 (write 1)</td>
+<td>Start an update check over Wi-Fi</td>
+</tr>
+<tr>
+<td>0x0031 ota_status</td>
+<td>enum8 + uint8 %</td>
+<td>Reported: idle, checking, downloading, failed</td>
+</tr>
+<tr>
+<td>0x0032 fw_version</td>
+<td>string</td>
+<td>Reported: running version</td>
+</tr>
+<tr>
+<td>0x0040 wifi_ssid</td>
+<td>string (write-only)</td>
+<td>Wi-Fi for OTA only</td>
+</tr>
+<tr>
+<td>0x0041 wifi_psk</td>
+<td>string (write-only)</td>
+<td>Never reported back</td>
+</tr>
+</tbody>
+</table>
+<p>HA side (<strong>ZHA</strong>, decided), shipped in this repo under <code>ha/</code>:
+- A <strong>ZHA quirks v2</strong> file (installed via <code>zha: custom_quirks_path:</code>) that defines the custom cluster and exposes the attributes as HA entities (switch, select, number). Writes from HA go straight to the device's attributes.
+- ZHA's coordinator answers Time cluster reads, which the clock uses for sync.
+- Example <strong>automations / blueprint</strong>: hood plug power &gt; threshold -&gt; write <code>alert_active</code>; washer/dryer remaining-time sensors -&gt; write <code>*_remaining</code>.</p>
+<p>Because a sleepy end device only receives data when it polls its parent, writes are buffered by the parent
+and delivered at the next poll. Poll interval sets alert latency (see 5).</p>
+<h3 id="41-settings">4.1 Settings<a class="headerlink" href="#41-settings" title="Permanent link">&para;</a></h3>
+<p>All user settings live in one <code>settings</code> module, stored in NVS, and are editable two ways:
+- <strong>From HA</strong>: each setting is a custom cluster attribute (table above), exposed by the ZHA quirk as select, number or switch entities on the device page. Changes take effect on the next poll, no reflash.
+- <strong>On the device</strong>: a settings app (long press) for the common ones: default app, clockface, brightness.</p>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Default</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Default app</td>
+<td>clock</td>
+<td>Any registered app that can be idle; shown when no alert or info app wants focus</td>
+</tr>
+<tr>
+<td>Alert subscriptions</td>
+<td>hood</td>
+<td>Bitmask of alert kinds. HA sends <code>alert_active</code> + <code>alert_kind</code>; the display ignores kinds it isn't subscribed to, so several displays can share one automation</td>
+</tr>
+<tr>
+<td>Sleep mode</td>
+<td>deep_after_idle</td>
+<td><code>never</code> (always light sleep), <code>light_only</code>, <code>deep_after_idle</code>; deep sleep is only ever used on battery</td>
+</tr>
+<tr>
+<td>Deep sleep after</td>
+<td>30 min</td>
+<td>Idle time on battery before deep sleep</td>
+</tr>
+<tr>
+<td>Deep sleep wake interval</td>
+<td>5 min</td>
+<td>Trade-off between battery life and alert latency</td>
+</tr>
+<tr>
+<td>Auto update</td>
+<td>on</td>
+<td>Off means updates only start from the HA button</td>
+</tr>
+<tr>
+<td>Update interval</td>
+<td>24 h</td>
+<td>Only runs on USB or battery above 50 %</td>
+</tr>
+<tr>
+<td>Clockface, brightness, idle timeout</td>
+<td>digital, 70 %, 30 s</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>New apps register their own settings keys with the module, so adding an app doesn't touch the settings code.</p>
+<h2 id="5-power-strategy-usb-and-battery-switched-automatically-decided">5. Power strategy: <strong>USB and battery, switched automatically</strong> (decided)<a class="headerlink" href="#5-power-strategy-usb-and-battery-switched-automatically-decided" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>State</th>
+<th>Display</th>
+<th>MCU / radio</th>
+<th>Wake sources</th>
+<th>Est. draw*</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Active</td>
+<td>Backlight on, LVGL running</td>
+<td>Awake, Zigbee polling fast (~1 s)</td>
+<td>-</td>
+<td>30 to 60 mA</td>
+</tr>
+<tr>
+<td>Idle-dim</td>
+<td>Backlight off or very low, clock frozen on panel GRAM</td>
+<td>Auto light sleep, Zigbee sleepy end device polling every ~5 s, wake each minute to redraw clock</td>
+<td>Touch (GPIO21), IMU, timer, Zigbee poll</td>
+<td>~1 to 3 mA avg</td>
+</tr>
+<tr>
+<td>Deep sleep (battery only, long idle)</td>
+<td>Panel off</td>
+<td>Deep sleep, timer wake every N min to poll for alerts</td>
+<td>IMU tap/tilt (GPIO5/6), timer</td>
+<td>tens of uA</td>
+</tr>
+</tbody>
+</table>
+<p>*Estimates to be measured on hardware.</p>
+<ul>
+<li>On USB: never enter deep sleep, use Idle-dim. Alerts arrive within one poll interval.</li>
+<li>On battery: Idle-dim for a configurable time, then deep sleep. Alerts are then delayed up to the timer interval, which is a real trade-off for the hood warning.</li>
+<li>Backlight PWM via LEDC, dimmed smoothly.</li>
+<li>Power source detection: battery ADC (GPIO0) trend plus charger state at boot and on each wake; <code>power_manager</code> switches policy when USB is plugged or unplugged, with hysteresis so a brief dip doesn't flip modes.</li>
+<li>The Zigbee Power Configuration cluster reports battery % and voltage so HA can show it and warn when low.</li>
+</ul>
+<h2 id="6-signed-ota-pipeline-wi-fi-pull-from-github-releases-decided">6. Signed OTA pipeline: <strong>Wi-Fi pull from GitHub Releases</strong> (decided)<a class="headerlink" href="#6-signed-ota-pipeline-wi-fi-pull-from-github-releases-decided" title="Permanent link">&para;</a></h2>
+<p>Security model:
+- <strong>Secure Boot v2 (ECDSA-P256 or RSA-3072)</strong> enabled: the ROM verifies the bootloader, the bootloader verifies every app at boot, and <code>esp_https_ota</code> verifies the new app's signature before switching partitions. An unsigned or altered image never runs, regardless of where it came from.
+- <strong>Flash encryption (release mode)</strong> so images, NVS and the stored Wi-Fi password cannot be read or swapped over USB.
+- <strong>Anti-rollback</strong> via the secure version in the app header, so older signed builds with known bugs can't be reinstalled.
+- <strong>HTTPS with the ESP-IDF certificate bundle</strong> for transport. TLS is defence in depth only; the signature is what makes the image trusted.
+- The private signing key lives only as a GitHub Actions secret in a protected <code>release</code> environment (required reviewer: you). The public key digest is burned into eFuses on first secure flash. Losing the key means no more OTA for that device, so keep an offline backup.</p>
+<p>Build pipeline (GitHub Actions, on tag <code>v*</code>):
+1. Build with <code>espressif/esp-idf-ci-action</code>; version and secure version come from the tag.
+2. Sign <code>app.bin</code> with <code>espsecure.py sign_data</code> using the key from secrets.
+3. Publish a GitHub Release with the signed <code>ha-mini-display.bin</code> and a small <code>manifest.json</code> (<code>version</code>, <code>secure_version</code>, <code>size</code>, <code>sha256</code>, asset URL).</p>
+<p>Device update flow:
+1. <strong>Trigger</strong>: HA writes <code>ota_check = 1</code> on the custom cluster (a button entity from the ZHA quirk), or the periodic auto-check runs (<code>auto_update</code>, <code>update_interval</code>, see 4.1). Auto-checks run only on USB power or battery above 50 %.
+2. Device brings Wi-Fi up (station only), fetches <code>https://github.com/lukasdiem/ha-mini-display/releases/latest/download/manifest.json</code>, and compares versions.
+3. If newer: downloads the signed bin with <code>esp_https_ota</code> (follows GitHub's redirect to its asset CDN) into the inactive OTA slot. Shows a progress screen.
+4. Signature, then SHA-256 check, then switch boot partition and reboot. The new app marks itself valid only after it rejoins Zigbee and draws a frame; otherwise the bootloader rolls back (<code>CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE</code>).
+5. Wi-Fi is switched off again. Status (<code>idle / checking / downloading % / failed:&lt;reason&gt;</code>) and the running version are reported back as custom cluster attributes, so HA shows them as sensors.</p>
+<p>Radio trade-off: Wi-Fi and 802.15.4 share one radio on the C6. ESP-IDF's coexistence time-slices them, but the design simply treats Zigbee as paused for the ~1 minute the update takes; the parent buffers messages and the device rejoins afterwards.</p>
+<p>Wi-Fi credentials:
+- Not compiled into the firmware (builds are public and identical for everyone).
+- Normal path: written once from HA through write-only custom cluster attributes (<code>wifi_ssid</code>, <code>wifi_psk</code>), carried over the encrypted Zigbee network, stored in encrypted NVS.
+- <strong>Fallback on the device</strong> (if Zigbee pairing or HA provisioning fails): Settings &gt; Wi-Fi shows a scan list of nearby networks (strongest first, lock icon for secured ones). Picking one opens a password field with LVGL's on-screen keyboard, shown in landscape for usable key size, with a show/hide toggle. The device tests the connection, then saves on success or shows the error.
+- <strong>Recovery mode</strong>: holding BOOT (GPIO8) during power-up, or choosing it in settings, starts a screen with: Wi-Fi setup (above), "Update now from GitHub", and "Reset Zigbee pairing". This lets a device with broken Zigbee still fetch a fixed signed firmware.
+- <strong>WiFiManager-style captive portal</strong> (decided), in recovery mode only since it pauses Zigbee: the display opens an access point <code>ha-mini-display-XXXX</code> and shows a QR code to join it. The phone's captive-portal check opens a page listing scanned networks; you pick one, type the password, and the display tests it and saves it. Built from ESP-IDF parts: <code>esp_http_server</code>, the DNS server from Espressif's <code>captive_portal</code> example, and <code>esp_wifi</code> scan. That is the same flow as Arduino WiFiManager without pulling in the Arduino core.
+- USB serial console as a last resort.</p>
+<p>First flash is over USB with <code>idf.py</code> plus a one-time script that enables secure boot and flash encryption (documented in <code>docs/flashing.md</code> later).</p>
+<h2 id="7-dependencies">7. Dependencies<a class="headerlink" href="#7-dependencies" title="Permanent link">&para;</a></h2>
+<p>Rule: <strong>use established, maintained packages first</strong>; write our own code only for the glue that is specific to this project.
+Preference order: ESP-IDF built-in &gt; Espressif managed component &gt; widely used community component (vendored) &gt; own code.</p>
+<h3 id="71-platform-and-system-espressif">7.1 Platform and system (Espressif)<a class="headerlink" href="#71-platform-and-system-espressif" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Need</th>
+<th>Package</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SDK, RTOS, power management, sleep</td>
+<td>ESP-IDF (v5.5 LTS or v6.x, pinned to whichever esp-zigbee-sdk officially supports)</td>
+<td>Espressif</td>
+</tr>
+<tr>
+<td>Zigbee end device, ZCL, Time cluster</td>
+<td><code>espressif/esp-zigbee-lib</code> + <code>espressif/esp-zboss-lib</code></td>
+<td>Component Registry</td>
+</tr>
+<tr>
+<td>Wi-Fi connection, scan</td>
+<td><code>esp_wifi</code>, <code>esp_netif</code>, <code>esp_event</code></td>
+<td>ESP-IDF built-in</td>
+</tr>
+<tr>
+<td>Captive portal (WiFiManager-style)</td>
+<td><code>esp_http_server</code> + <code>dns_server</code> from IDF's <code>protocols/http_server/captive_portal</code> example</td>
+<td>ESP-IDF built-in / example</td>
+</tr>
+<tr>
+<td>HTTPS download + OTA write, rollback</td>
+<td><code>esp_https_ota</code>, <code>app_update</code>, <code>esp_crt_bundle</code></td>
+<td>ESP-IDF built-in</td>
+</tr>
+<tr>
+<td>Secure boot, signing, flash encryption</td>
+<td>Secure Boot v2, <code>espsecure.py</code>, <code>espefuse.py</code></td>
+<td>ESP-IDF built-in</td>
+</tr>
+<tr>
+<td>Settings storage</td>
+<td>NVS (<code>nvs_flash</code>, encrypted NVS)</td>
+<td>ESP-IDF built-in</td>
+</tr>
+<tr>
+<td>Manifest JSON parsing</td>
+<td><code>cJSON</code> (<code>espressif/cjson</code> on IDF 6)</td>
+<td>ESP-IDF / Registry</td>
+</tr>
+<tr>
+<td>BOOT button (short/long press, debounce)</td>
+<td><code>espressif/button</code></td>
+<td>Component Registry</td>
+</tr>
+<tr>
+<td>Battery voltage</td>
+<td><code>esp_adc</code> with calibration</td>
+<td>ESP-IDF built-in</td>
+</tr>
+<tr>
+<td>Backlight PWM</td>
+<td><code>driver/ledc</code></td>
+<td>ESP-IDF built-in</td>
+</tr>
+<tr>
+<td>Unit tests on device</td>
+<td>Unity, <code>pytest-embedded</code></td>
+<td>ESP-IDF built-in</td>
+</tr>
+</tbody>
+</table>
+<h3 id="72-display-touch-sensors-ui">7.2 Display, touch, sensors, UI<a class="headerlink" href="#72-display-touch-sensors-ui" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Need</th>
+<th>Package</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>UI toolkit</td>
+<td><code>lvgl/lvgl</code> 9.x</td>
+<td>Component Registry</td>
+</tr>
+<tr>
+<td>LVGL task, tick, display + touch glue</td>
+<td><code>espressif/esp_lvgl_port</code></td>
+<td>Component Registry</td>
+</tr>
+<tr>
+<td>Panel base API</td>
+<td><code>esp_lcd</code></td>
+<td>ESP-IDF built-in</td>
+</tr>
+<tr>
+<td>Touch base API</td>
+<td><code>espressif/esp_lcd_touch</code></td>
+<td>Component Registry</td>
+</tr>
+<tr>
+<td>JD9853 panel init</td>
+<td><code>mydazy/esp_lcd_jd9853</code> or Waveshare's IDF demo driver, <strong>vendored</strong></td>
+<td>Community</td>
+</tr>
+<tr>
+<td>AXS5106L touch</td>
+<td><code>mydazy/esp_lcd_touch_axs5106l</code> or Waveshare's demo driver, <strong>vendored</strong></td>
+<td>Community</td>
+</tr>
+<tr>
+<td>QMI8658 IMU (wake on tap/tilt)</td>
+<td><code>waveshare/qmi8658</code> (board vendor) or <code>espp/qmi8658</code></td>
+<td>Component Registry</td>
+</tr>
+<tr>
+<td>UI development on desktop</td>
+<td>LVGL PC simulator (SDL2)</td>
+<td>LVGL</td>
+</tr>
+<tr>
+<td>Translations</td>
+<td><code>lv_i18n</code> (YAML to C, plurals)</td>
+<td>LVGL</td>
+</tr>
+<tr>
+<td>Fonts</td>
+<td><code>lv_font_conv</code> (glyph subset from language files)</td>
+<td>LVGL</td>
+</tr>
+</tbody>
+</table>
+<p>Display and touch drivers are vendored because they are small, single-maintainer packages; we pin a reviewed copy and can patch it.</p>
+<h3 id="73-build-ci-ha-side">7.3 Build, CI, HA side<a class="headerlink" href="#73-build-ci-ha-side" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Need</th>
+<th>Package</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CI build</td>
+<td><code>espressif/esp-idf-ci-action</code></td>
+</tr>
+<tr>
+<td>Release upload</td>
+<td><code>softprops/action-gh-release</code></td>
+</tr>
+<tr>
+<td>Lint / format</td>
+<td><code>clang-format</code>, <code>clang-tidy</code></td>
+</tr>
+<tr>
+<td>HA integration</td>
+<td>ZHA quirks v2 (zigpy), as a custom quirk file</td>
+</tr>
+</tbody>
+</table>
+<h3 id="74-what-stays-custom-and-why">7.4 What stays custom, and why<a class="headerlink" href="#74-what-stays-custom-and-why" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Piece</th>
+<th>Why no package</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>App manager, apps, clockfaces, theme</td>
+<td>This is the product itself</td>
+</tr>
+<tr>
+<td><code>StateStore</code>, <code>Settings</code> facade over NVS</td>
+<td>Thin typed layer (~200 lines) over NVS and events so apps don't depend on Zigbee or NVS keys</td>
+</tr>
+<tr>
+<td>Custom Zigbee cluster definition + ZHA quirk</td>
+<td>Device-specific data model; built on esp-zigbee-lib and zigpy APIs</td>
+</tr>
+<tr>
+<td>GitHub release check (fetch <code>manifest.json</code>, compare versions, hand URL to <code>esp_https_ota</code>)</td>
+<td>~100 lines. Existing GitHub OTA components (<a href="https://components.espressif.com/components/fishwaldo/esp_ghota/versions/0.0.1">esp_ghota</a>, <a href="https://components.espressif.com/components/matterizelabs/esp_gh_ota">esp_gh_ota</a>) are either unmaintained or very new; we re-evaluate before implementation and adopt one if it's mature</td>
+</tr>
+<tr>
+<td>Power manager (sleep policy, wake sources)</td>
+<td>Policy is specific to this board and use; built on IDF's <code>esp_pm</code> and sleep APIs</td>
+</tr>
+<tr>
+<td>On-device Wi-Fi picker screen</td>
+<td>UI only; connection, scan and storage use <code>esp_wifi</code></td>
+</tr>
+<tr>
+<td>Captive portal page (one HTML page + 3 HTTP handlers)</td>
+<td>Arduino WiFiManager would need the Arduino core as a component (pins IDF version, adds flash); the ESP-IDF WiFiManager ports found are very young (<a href="https://components.espressif.com/components/tuanpmt/esp_wifi_manager">esp_wifi_manager</a>)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="8-build-and-maintainability">8. Build and maintainability<a class="headerlink" href="#8-build-and-maintainability" title="Permanent link">&para;</a></h2>
+<p>Goals: anyone can build it with one command, builds are reproducible, and upgrades are deliberate.</p>
+<ul>
+<li><strong>One-command build</strong>: <code>docker run --rm -v $PWD:/project -w /project/firmware espressif/idf:&lt;pinned&gt; idf.py build</code>, wrapped as <code>make build</code> / <code>make flash</code> / <code>make sim</code>. A <strong>VS Code devcontainer</strong> uses the same image, so local, devcontainer and CI builds are identical. A native ESP-IDF install also works.</li>
+<li><strong>Pinned versions</strong>: ESP-IDF image tag pinned in one place (<code>.idf-version</code>), component versions locked in <code>dependencies.lock</code> (committed), LVGL major version pinned. GitHub Actions pinned by version.</li>
+<li><strong>Upgrades on purpose</strong>: Dependabot opens PRs for GitHub Actions and the IDF image; component bumps via <code>idf.py update-dependencies</code> in a PR, which CI must build before merge.</li>
+<li><strong>CI on every PR</strong>: firmware build, LVGL simulator build, text-fit check and screenshots for every screen in every language, missing-translation check, <code>clang-format</code> check, <code>clang-tidy</code>, host unit tests for <code>StateStore</code>/<code>Settings</code>/app manager logic. Release workflow only on tags.</li>
+<li><strong>Future-proof seams</strong>: board specifics (pins, panel, touch) live in one <code>board/</code> header and driver component, so another ESP32-C6/H2 board is a new board file, not a rewrite. Apps talk only to <code>StateStore</code>, so the Zigbee layer could later be swapped (e.g. Thread/Matter) without touching UI code.</li>
+<li><strong>Docs</strong>: <code>README</code> quick start, <code>docs/flashing.md</code> (first secure flash), <code>docs/adding-an-app.md</code>.</li>
+</ul>
+<h2 id="9-repository-layout-planned">9. Repository layout (planned)<a class="headerlink" href="#9-repository-layout-planned" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>firmware/
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>  main/            app_main.cpp, wiring
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>  components/
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>    core/          state_store, power_manager, settings
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>    ui/            app_manager, theme, fonts
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>    apps/clock/ apps/alert/ apps/laundry/
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>    zigbee/        clusters, time sync
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>    ota/           Wi-Fi bring-up, manifest check, esp_https_ota
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>    drivers/       jd9853, axs5106l, qmi8658, battery
+<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>  board/           pin map and board config (Waveshare C6 1.47 touch)
+<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a>  sdkconfig.defaults, partitions.csv (factory-less, ota_0/ota_1), dependencies.lock
+<a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a>sim/               LVGL SDL simulator build of ui/ + apps/
+<a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a>ha/
+<a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a>  zha/             quirks v2 file for the custom cluster
+<a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a>  blueprints/      hood alert, laundry
+<a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a>.github/workflows/ build.yml, release.yml (sign + ota file + index)
+<a id="__codelineno-2-17" name="__codelineno-2-17" href="#__codelineno-2-17"></a>docs/
+<a id="__codelineno-2-18" name="__codelineno-2-18" href="#__codelineno-2-18"></a>.devcontainer/      same pinned espressif/idf image as CI
+<a id="__codelineno-2-19" name="__codelineno-2-19" href="#__codelineno-2-19"></a>Makefile           build, flash, sim, format
+</code></pre></div>
+<h2 id="10-design-language-to-decide-next">10. Design language (to decide next)<a class="headerlink" href="#10-design-language-to-decide-next" title="Permanent link">&para;</a></h2>
+<p>To settle in a follow-up: color palette (dark base with one accent, alert red/amber), typography (one variable-width sans for UI, tabular figures for clock), clockface set, motion style. The theme lives in <code>ui/theme</code> so palettes can be swapped without touching apps.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-circle-arrow-up" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16 12-4-4-4 4M12 16V8"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../adding-a-language/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Adding a language">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Adding a language
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../contributing-docs/" class="md-footer__link md-footer__link--next" aria-label="Next: Docs site">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Docs site
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://zensical.org/" target="_blank" rel="noopener">
+      Zensical
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog" role="status" aria-atomic="true">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      
+      
+        
+        
+      <script id="__config" type="application/json">{"annotate":null,"base":"..","features":["content.action.edit","content.code.copy","navigation.footer","navigation.instant","navigation.instant.prefetch","navigation.path","navigation.sections","navigation.top","navigation.tracking","search.highlight","toc.follow"],"redirect":null,"search":"../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.6e080b7b.min.js"></script>
+      
+      
+    
+  </body>
+</html>

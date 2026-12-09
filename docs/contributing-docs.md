@@ -1,7 +1,6 @@
 # Working on these docs
 
-This site is built with [MkDocs](https://www.mkdocs.org/) and
-[Material for MkDocs](https://squidfunk.github.io/mkdocs-material/) from the `docs/` folder,
+This site is built with [Zensical](https://zensical.org/) from the `docs/` folder,
 and published to GitHub Pages by the `Docs` workflow on every push to `main`.
 
 ## Preview locally
@@ -9,16 +8,16 @@ and published to GitHub Pages by the `Docs` workflow on every push to `main`.
 ```bash
 python -m venv .venv && . .venv/bin/activate
 pip install -r requirements-docs.txt
-mkdocs serve
+zensical serve
 ```
 
 Then open <http://127.0.0.1:8000>. Pull requests that touch the docs are built with
-`mkdocs build --strict`, so broken links fail the check.
+`zensical build --strict`, so broken links fail the check.
 
 ## Adding a page
 
 1. Add a Markdown file under `docs/`.
-2. Add it to `nav:` in `mkdocs.yml`.
+2. Add it to `nav` in `zensical.toml`.
 
 ## Screenshots
 

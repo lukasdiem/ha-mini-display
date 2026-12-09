@@ -1,6 +1,6 @@
 name: Docs
 
-# Builds the MkDocs site from docs/ and publishes it to GitHub Pages.
+# Builds the Zensical site from docs/ and publishes it to GitHub Pages.
 # Pull requests only build (strict mode, so broken links fail); main deploys.
 
 on:
@@ -8,13 +8,13 @@ on:
     branches: [main]
     paths:
       - "docs/**"
-      - "mkdocs.yml"
+      - "zensical.toml"
       - "requirements-docs.txt"
       - ".github/workflows/docs.yml"
   pull_request:
     paths:
       - "docs/**"
-      - "mkdocs.yml"
+      - "zensical.toml"
       - "requirements-docs.txt"
       - ".github/workflows/docs.yml"
   workflow_dispatch:
@@ -29,8 +29,6 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    env:
-      NO_MKDOCS_2_WARNING: "1"
     steps:
       - uses: actions/checkout@v7
         with:
@@ -41,7 +39,7 @@ jobs:
           cache: pip
           cache-dependency-path: requirements-docs.txt
       - run: pip install -r requirements-docs.txt
-      - run: mkdocs build --strict
+      - run: zensical build --strict --clean
       - uses: actions/upload-pages-artifact@v5
         if: github.event_name != 'pull_request'
         with:

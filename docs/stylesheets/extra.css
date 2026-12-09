@@ -47,7 +47,7 @@
 [data-md-color-scheme="slate"] .md-typeset table:not([class]) th { background: var(--hamd-surface-2); }
 
 .md-typeset { font-feature-settings: "tnum" 1; }
-.md-content .md-typeset h1 { font-weight: 800; letter-spacing: -0.02em; color: var(--md-default-fg-color); }
+.md-typeset h1 { font-weight: 800; letter-spacing: -0.02em; color: var(--md-default-fg-color) !important; }
 [data-md-color-scheme="slate"] .md-typeset .md-button:not(.md-button--primary) { color: var(--hamd-text); border-color: var(--hamd-line); }
 [data-md-color-scheme="slate"] .md-typeset .md-button:not(.md-button--primary):hover { color: var(--hamd-teal); border-color: var(--hamd-teal); }
 .md-typeset .md-button--primary { background: var(--hamd-teal); border-color: var(--hamd-teal); color: var(--hamd-bg); }
