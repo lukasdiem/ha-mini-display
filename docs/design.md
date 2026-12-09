@@ -17,7 +17,7 @@ Board: Waveshare ESP32-C6-Touch-LCD-1.47 ([wiki](https://docs.waveshare.com/ESP3
 | Power | ETA6098 charger, battery ADC on GPIO0 (VBAT = 3 x ADC) | Firmware can detect USB vs battery and pick a sleep policy |
 | Button | BOOT on GPIO8 | Usable as a "pair / reset" button while awake |
 
-## 2. Framework decision _(pending, recommended: ESP-IDF)_
+## 2. Framework decision: **ESP-IDF + LVGL 9** (decided)
 
 | | ESP-IDF + LVGL 9 | PlatformIO (ESP-IDF) | ESPHome + LVGL |
 |---|---|---|---|
