@@ -1,0 +1,93 @@
+# Docs site config for Zensical (https://zensical.org). Build: `zensical build --strict`.
+
+[project]
+site_name = "HA Mini Display"
+site_description = "A tiny Zigbee display for Home Assistant on the Waveshare ESP32-C6 1.47\" touch board."
+site_url = "https://lukasdiem.github.io/ha-mini-display/"
+repo_url = "https://github.com/lukasdiem/ha-mini-display"
+repo_name = "lukasdiem/ha-mini-display"
+edit_uri = "edit/main/docs/"
+docs_dir = "docs"
+site_dir = "site"
+extra_css = ["stylesheets/extra.css"]
+
+nav = [
+  { "Overview" = "index.md" },
+  { "Getting started" = [
+    { "Hardware" = "hardware/board.md" },
+    { "Set up with Home Assistant" = "setup.md" },
+    { "Wi-Fi setup and recovery" = "wifi.md" },
+  ] },
+  { "Using the display" = [
+    { "Screens and apps" = "screens.md" },
+    { "Settings" = "settings.md" },
+    { "Updates (OTA)" = "updates.md" },
+  ] },
+  { "Contributing" = [
+    { "Adding a language" = "adding-a-language.md" },
+    { "Software design" = "design.md" },
+    { "Docs site" = "contributing-docs.md" },
+  ] },
+]
+
+[project.theme]
+language = "en"
+favicon = "assets/favicon.svg"
+features = [
+  "content.action.edit",
+  "content.code.copy",
+  "navigation.footer",
+  "navigation.instant",
+  "navigation.instant.prefetch",
+  "navigation.path",
+  "navigation.sections",
+  "navigation.top",
+  "navigation.tracking",
+  "search.highlight",
+  "toc.follow",
+]
+
+[project.theme.icon]
+logo = "lucide/clock"
+repo = "fontawesome/brands/github"
+
+[project.theme.font]
+text = "Inter"
+code = "JetBrains Mono"
+
+# Dark (the device's own look) by default, light on request.
+[[project.theme.palette]]
+media = "(prefers-color-scheme)"
+toggle.icon = "lucide/sun-moon"
+toggle.name = "Switch to dark mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+primary = "custom"
+accent = "custom"
+toggle.icon = "lucide/moon"
+toggle.name = "Switch to light mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+primary = "custom"
+accent = "custom"
+toggle.icon = "lucide/sun"
+toggle.name = "Use system setting"
+
+[project.markdown_extensions]
+admonition = {}
+attr_list = {}
+md_in_html = {}
+tables = {}
+toc.permalink = true
+pymdownx.details = {}
+pymdownx.superfences = {}
+pymdownx.highlight.anchor_linenums = true
+pymdownx.inlinehilite = {}
+pymdownx.keys = {}
+pymdownx.tabbed.alternate_style = true
+pymdownx.emoji.emoji_index = "zensical.extensions.emoji.twemoji"
+pymdownx.emoji.emoji_generator = "zensical.extensions.emoji.to_svg"

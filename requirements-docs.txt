@@ -1,0 +1,2 @@
+# Docs site build (Zensical). Pinned so CI builds are reproducible.
+zensical==0.1.6
