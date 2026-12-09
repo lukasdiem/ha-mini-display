@@ -77,7 +77,11 @@ jobs:
       - name: Component versions are locked
         # dependencies.lock is committed; a build must not change it.
         run: |
-          test -f firmware/dependencies.lock || { echo "::error::firmware/dependencies.lock is missing: commit the one from the 'dependencies-lock' artifact"; exit 1; }
+          if ! git ls-files --error-unmatch firmware/dependencies.lock >/dev/null 2>&1; then
+            echo "::error::firmware/dependencies.lock is not committed. Commit this file:"
+            cat firmware/dependencies.lock
+            exit 1
+          fi
           git diff --exit-code -- firmware/dependencies.lock
 
       - name: Upload dependencies.lock

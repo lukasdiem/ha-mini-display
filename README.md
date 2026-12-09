@@ -1,11 +1,17 @@
 # ha-mini-display
 
+[![Release](https://img.shields.io/github/v/release/lukasdiem/ha-mini-display?include_prereleases&sort=semver&label=release)](https://github.com/lukasdiem/ha-mini-display/releases/latest)
+[![CI](https://img.shields.io/github/actions/workflow/status/lukasdiem/ha-mini-display/ci.yml?branch=main&label=CI)](https://github.com/lukasdiem/ha-mini-display/actions/workflows/ci.yml)
+[![Security](https://img.shields.io/github/actions/workflow/status/lukasdiem/ha-mini-display/security.yml?branch=main&label=security)](https://github.com/lukasdiem/ha-mini-display/actions/workflows/security.yml)
+[![Docs](https://img.shields.io/github/actions/workflow/status/lukasdiem/ha-mini-display/docs.yml?branch=main&label=docs)](https://github.com/lukasdiem/ha-mini-display/actions/workflows/docs.yml)
+
 A small Home Assistant display on the Waveshare ESP32-C6-Touch-LCD-1.47 (172x320, touch),
 talking to Home Assistant over Zigbee. It shows a clock, and takes over the screen for
 alerts (e.g. "range hood on, don't light the fireplace") and laundry timers.
 
 Status: early. The firmware scaffold, simulator and CI are in place; Zigbee, settings,
-power management and OTA follow step by step. Design: [docs/design.md](docs/design.md).
+power management and OTA follow step by step. Documentation: **[lukasdiem.github.io/ha-mini-display](https://lukasdiem.github.io/ha-mini-display/)**
+(design: [docs/design.md](docs/design.md)).
 
 ## Quick start
 

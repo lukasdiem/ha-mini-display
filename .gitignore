@@ -5,3 +5,4 @@
 !firmware/keys/signing-public-key.pem
 *.key
 .DS_Store
+/site/
