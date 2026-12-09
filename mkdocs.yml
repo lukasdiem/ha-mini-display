@@ -1,0 +1,84 @@
+site_name: HA Mini Display
+site_description: A tiny Zigbee display for Home Assistant on the Waveshare ESP32-C6 1.47" touch board.
+site_url: https://lukasdiem.github.io/ha-mini-display/
+repo_url: https://github.com/lukasdiem/ha-mini-display
+repo_name: lukasdiem/ha-mini-display
+edit_uri: edit/main/docs/
+
+theme:
+  name: material
+  language: en
+  font:
+    text: Inter
+    code: JetBrains Mono
+  icon:
+    logo: material/clock-digital
+    repo: fontawesome/brands/github
+  favicon: assets/favicon.svg
+  palette:
+    - media: "(prefers-color-scheme)"
+      toggle:
+        icon: material/brightness-auto
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-night
+        name: Switch to light mode
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-sunny
+        name: Use system setting
+  features:
+    - navigation.instant
+    - navigation.tracking
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - content.action.edit
+    - toc.follow
+
+extra_css:
+  - stylesheets/extra.css
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.superfences
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.keys
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
+
+nav:
+  - Overview: index.md
+  - Getting started:
+      - Hardware: hardware/board.md
+      - Set up with Home Assistant: setup.md
+      - Wi-Fi setup and recovery: wifi.md
+  - Using the display:
+      - Screens and apps: screens.md
+      - Settings: settings.md
+      - Updates (OTA): updates.md
+  - Contributing:
+      - Adding a language: adding-a-language.md
+      - Software design: design.md
+      - Docs site: contributing-docs.md
