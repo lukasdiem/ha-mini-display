@@ -103,6 +103,20 @@ public:
 | Alert | `alert.active`, `alert.kind` (e.g. HOOD) | Full screen, high contrast, "Don't light the fireplace" message, pulsing accent; never sleeps while active |
 | Laundry | `washer.remaining_min`, `dryer.remaining_min`, `*.state` | Ring progress per machine; hides when both idle; optional "done" banner |
 
+### 3.3 Translations (i18n)
+
+English is the default, German ships from day one, more languages are a file away.
+
+- **String tables** with LVGL's [`lv_i18n`](https://github.com/lvgl/lv_i18n): one YAML file per language (`i18n/en.yml`, `i18n/de.yml`), compiled to C at build time. Code uses `_("alert.hood.title")`; plural forms (e.g. "1 Minute / 5 Minuten") are handled. A missing German string falls back to English and fails the CI check.
+- **Language choice**: a `language` setting (custom cluster attribute, select entity in HA) plus the on-device settings app. HA doesn't push its own UI language to Zigbee devices, so the HA blueprint can set it once from your HA language; default `en`.
+- **Locale formatting** goes with the language: weekday and month names, date order (Mi., 9. Dez. vs Wed, Dec 9), 24 h vs 12 h (own setting, default 24 h for German).
+- **Text from HA**: the alert app also accepts an optional `alert_text` string attribute, so an automation can send its own wording (in any language) instead of the built-in text.
+- **Fonts**: generated with LVGL's font converter, subset to Latin-1 plus a few typographic characters (ä ö ü ß, €, °, en dash), so German renders correctly without wasting flash.
+- **Text must fit, checked automatically**: German strings are often 30 to 40 % longer than English. Rules:
+  - Every label has a fixed max width and a defined overflow mode (wrap to N lines or shrink to a smaller font step, never clip silently).
+  - A CI job renders every screen in every language in the headless LVGL simulator and fails if any label overflows its box; it uploads screenshots per language so layouts can be reviewed in the PR.
+  - Design rule: short labels, numbers and icons first, words second.
+
 ## 4. Home Assistant <-> device over Zigbee
 
 The device is a Zigbee **end device** (sleepy when idle). It exposes one endpoint with:
@@ -126,6 +140,9 @@ The device is a Zigbee **end device** (sleepy when idle). It exposes one endpoin
 | 0x0027 deep_wake_interval | uint16 (min) | Timer wake to poll for alerts while in deep sleep |
 | 0x0028 auto_update | bool | Daily/periodic update check on or off |
 | 0x0029 update_interval | uint16 (h) | Hours between automatic checks |
+| 0x002A language | enum8 | en, de, ... |
+| 0x002B time_format | enum8 | 24h, 12h |
+| 0x0002 alert_text | string | Optional custom alert text from HA |
 | 0x0030 ota_check | uint8 (write 1) | Start an update check over Wi-Fi |
 | 0x0031 ota_status | enum8 + uint8 % | Reported: idle, checking, downloading, failed |
 | 0x0032 fw_version | string | Reported: running version |
@@ -242,6 +259,8 @@ Preference order: ESP-IDF built-in > Espressif managed component > widely used c
 | AXS5106L touch | `mydazy/esp_lcd_touch_axs5106l` or Waveshare's demo driver, **vendored** | Community |
 | QMI8658 IMU (wake on tap/tilt) | `waveshare/qmi8658` (board vendor) or `espp/qmi8658` | Component Registry |
 | UI development on desktop | LVGL PC simulator (SDL2) | LVGL |
+| Translations | `lv_i18n` (YAML to C, plurals) | LVGL |
+| Fonts | `lv_font_conv` (subset Latin-1) | LVGL |
 
 Display and touch drivers are vendored because they are small, single-maintainer packages; we pin a reviewed copy and can patch it.
 
@@ -273,7 +292,7 @@ Goals: anyone can build it with one command, builds are reproducible, and upgrad
 - **One-command build**: `docker run --rm -v $PWD:/project -w /project/firmware espressif/idf:<pinned> idf.py build`, wrapped as `make build` / `make flash` / `make sim`. A **VS Code devcontainer** uses the same image, so local, devcontainer and CI builds are identical. A native ESP-IDF install also works.
 - **Pinned versions**: ESP-IDF image tag pinned in one place (`.idf-version`), component versions locked in `dependencies.lock` (committed), LVGL major version pinned. GitHub Actions pinned by version.
 - **Upgrades on purpose**: Dependabot opens PRs for GitHub Actions and the IDF image; component bumps via `idf.py update-dependencies` in a PR, which CI must build before merge.
-- **CI on every PR**: firmware build, LVGL simulator build, `clang-format` check, `clang-tidy`, host unit tests for `StateStore`/`Settings`/app manager logic. Release workflow only on tags.
+- **CI on every PR**: firmware build, LVGL simulator build, text-fit check and screenshots for every screen in every language, missing-translation check, `clang-format` check, `clang-tidy`, host unit tests for `StateStore`/`Settings`/app manager logic. Release workflow only on tags.
 - **Future-proof seams**: board specifics (pins, panel, touch) live in one `board/` header and driver component, so another ESP32-C6/H2 board is a new board file, not a rewrite. Apps talk only to `StateStore`, so the Zigbee layer could later be swapped (e.g. Thread/Matter) without touching UI code.
 - **Docs**: `README` quick start, `docs/flashing.md` (first secure flash), `docs/adding-an-app.md`.
 
