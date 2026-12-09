@@ -95,8 +95,7 @@ jobs:
           {
             echo '### Firmware size'
             echo '```'
-            docker run --rm -v "$PWD":/project -w /project/firmware -e HOME=/tmp --user "$(id -u):$(id -g)" \
-              "$(tools/idf-image.sh)" idf.py size
+            make --no-print-directory size
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 

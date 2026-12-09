@@ -6,6 +6,7 @@
 #   make build-release firmware with secure boot config, unsigned (CI signs it)
 #   make sbom         SPDX SBOM of the release build; make sbom-check looks up known CVEs
 #   make flash PORT=/dev/ttyACM0   flash + monitor (Linux; on macOS use a native idf.py)
+#   make size         firmware size report
 #   make sim          render all screens in all languages -> build/screens/index.html
 #   make test         host unit tests (ASan + UBSan)
 #   make check        everything CI checks except the firmware build
@@ -13,8 +14,13 @@
 #   make fonts        regenerate fonts after adding characters (needs node)
 
 IDF_IMAGE := $(shell tools/idf-image.sh)
-DOCKER_RUN := docker run --rm -v "$(CURDIR)":/project -w /project/firmware \
-	-e HOME=/tmp -e IDF_COMPONENT_MANAGER=1 --user $(shell id -u):$(shell id -g)
+# The container runs as root (the image keeps ESP-IDF state under /opt/esp) and
+# hands the build output back to the calling user afterwards.
+DOCKER_RUN := docker run --rm -v "$(CURDIR)":/project -w /project/firmware -e HOME=/tmp
+HOST_IDS := $(shell id -u):$(shell id -g)
+# $(call idf,<command>): run a shell command in the pinned image.
+idf = $(DOCKER_RUN) $(IDF_IMAGE) sh -c 'git config --global --add safe.directory "*"; $(1); rc=$$?; \
+	chown -R $(HOST_IDS) /project/firmware; exit $$rc'
 HOST_BUILD := build/host
 ESP_IDF_SBOM_VERSION := 1.5.0
 CXX_SOURCES = $(shell git ls-files --cached --others --exclude-standard 'firmware/components/core/*.[ch]pp' 'firmware/components/ui/*.[ch]pp' \
@@ -22,29 +28,31 @@ CXX_SOURCES = $(shell git ls-files --cached --others --exclude-standard 'firmwar
 	'host/*.[ch]pp')
 TIDY_SOURCES = $(filter %.cpp,$(filter-out firmware/components/board/% firmware/main/%,$(CXX_SOURCES)))
 
-.PHONY: build build-release sbom sbom-check flash idf-shell host sim test check format format-check tidy cppcheck i18n-check fonts fonts-check clean
+.PHONY: build size build-release sbom sbom-check flash idf-shell host sim test check format format-check tidy cppcheck i18n-check fonts fonts-check clean
 
 build:
-	$(DOCKER_RUN) $(IDF_IMAGE) idf.py build
+	$(call idf,idf.py build)
+
+size:
+	$(call idf,idf.py size)
 
 build-release:
 	echo "CONFIG_BOOTLOADER_APP_SECURE_VERSION=$$(cat firmware/secure_version)" > firmware/sdkconfig.secure_version
-	$(DOCKER_RUN) $(IDF_IMAGE) idf.py -B build-release \
-		-D SDKCONFIG=build-release/sdkconfig \
-		-D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.release;sdkconfig.secure_version" build
+	$(call idf,idf.py -B build-release -D SDKCONFIG=build-release/sdkconfig \
+		-D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.release;sdkconfig.secure_version" build)
 
 # SPDX SBOM of the release build (all ESP-IDF and managed components), via Espressif's esp-idf-sbom.
 sbom:
-	$(DOCKER_RUN) $(IDF_IMAGE) sh -c 'python -m venv /tmp/sbom && /tmp/sbom/bin/pip install --quiet esp-idf-sbom==$(ESP_IDF_SBOM_VERSION) && \
-		/tmp/sbom/bin/esp-idf-sbom create build-release/project_description.json --output-file build-release/sbom.spdx'
+	$(call idf,python -m venv /tmp/sbom && /tmp/sbom/bin/pip install --quiet esp-idf-sbom==$(ESP_IDF_SBOM_VERSION) && \
+		/tmp/sbom/bin/esp-idf-sbom create build-release/project_description.json --output-file build-release/sbom.spdx)
 
 # Known-vulnerability check of the SBOM against the NVD (needs network access).
 sbom-check:
-	$(DOCKER_RUN) $(IDF_IMAGE) sh -c 'python -m venv /tmp/sbom && /tmp/sbom/bin/pip install --quiet esp-idf-sbom==$(ESP_IDF_SBOM_VERSION) && \
-		/tmp/sbom/bin/esp-idf-sbom check build-release/sbom.spdx'
+	$(call idf,python -m venv /tmp/sbom && /tmp/sbom/bin/pip install --quiet esp-idf-sbom==$(ESP_IDF_SBOM_VERSION) && \
+		/tmp/sbom/bin/esp-idf-sbom check build-release/sbom.spdx)
 
 flash:
-	$(DOCKER_RUN) --device $(PORT) $(IDF_IMAGE) idf.py -p $(PORT) flash monitor
+	$(DOCKER_RUN) -it --device $(PORT) $(IDF_IMAGE) idf.py -p $(PORT) flash monitor
 
 idf-shell:
 	$(DOCKER_RUN) -it $(IDF_IMAGE) bash
