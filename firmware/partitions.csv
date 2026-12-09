@@ -1,0 +1,14 @@
+# ha-mini-display partition table (8 MB flash).
+# Changing this after devices are deployed needs a USB re-flash: OTA cannot
+# rewrite the partition table. That is why the Zigbee partitions are already here.
+# No factory app: two OTA slots, so rollback and anti-rollback work.
+# Offsets left blank are placed automatically (app slots aligned to 64 KB).
+# Name,     Type, SubType,  Offset, Size,  Flags
+nvs,        data, nvs,      ,       24K,
+otadata,    data, ota,      ,       8K,
+phy_init,   data, phy,      ,       4K,
+nvs_keys,   data, nvs_keys, ,       4K,    encrypted
+zb_storage, data, fat,      ,       16K,
+zb_fct,     data, fat,      ,       1K,
+ota_0,      app,  ota_0,    ,       3M,
+ota_1,      app,  ota_1,    ,       3M,

@@ -1,0 +1,163 @@
+# Tag vX.Y.Z on main -> build the release configuration, sign it with the
+# Secure Boot key from the protected `release` environment, publish a GitHub
+# Release with the signed images, manifest.json (for OTA) and an SPDX SBOM.
+# Setup: docs/release-signing.md
+name: Release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build (unsigned)
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      secure_version: ${{ steps.version.outputs.secure_version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Version from tag
+        id: version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          if ! printf '%s' "$TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::tag must look like v1.2.3"; exit 1
+          fi
+          version="${TAG#v}"
+          secure_version="$(cat firmware/secure_version)"
+          printf '%s\n' "$version" > firmware/version.txt
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "secure_version=$secure_version" >> "$GITHUB_OUTPUT"
+
+      - name: Build release configuration
+        run: make build-release
+
+      - name: Locked component versions unchanged
+        run: git diff --exit-code -- firmware/dependencies.lock
+
+      - name: SBOM (SPDX)
+        run: make sbom
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unsigned
+          if-no-files-found: error
+          path: |
+            firmware/build-release/ha-mini-display.bin
+            firmware/build-release/bootloader/bootloader.bin
+            firmware/build-release/partition_table/partition-table.bin
+            firmware/build-release/ota_data_initial.bin
+            firmware/build-release/flasher_args.json
+            firmware/build-release/sbom.spdx
+
+  sign-and-publish:
+    name: Sign and publish
+    needs: build
+    runs-on: ubuntu-24.04
+    # Required reviewers on this environment gate access to the signing key.
+    environment: release
+    permissions:
+      contents: write # create the release
+      id-token: write # build provenance attestation
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: unsigned
+          path: unsigned
+
+      - name: Sign app and bootloader (Secure Boot v2)
+        env:
+          SIGNING_KEY: ${{ secrets.SECURE_BOOT_SIGNING_KEY }}
+        run: |
+          set -eu
+          if [ -z "${SIGNING_KEY}" ]; then
+            echo "::error::secret SECURE_BOOT_SIGNING_KEY is not set in the release environment"; exit 1
+          fi
+          keydir="$(mktemp -d "${RUNNER_TEMP}/key.XXXXXX")"
+          trap 'shred -u "$keydir/key.pem" 2>/dev/null; rmdir "$keydir"' EXIT
+          umask 077
+          printf '%s\n' "$SIGNING_KEY" > "$keydir/key.pem"
+
+          mkdir -p dist
+          # No network inside the signing container; key mounted read-only.
+          docker run --rm --network none --user "$(id -u):$(id -g)" -e HOME=/tmp \
+            -v "$keydir":/key:ro -v "$PWD":/work -w /work "$(tools/idf-image.sh)" sh -euc '
+              espsecure.py sign_data --version 2 --keyfile /key/key.pem \
+                --output dist/ha-mini-display.bin unsigned/ha-mini-display.bin
+              espsecure.py sign_data --version 2 --keyfile /key/key.pem \
+                --output dist/bootloader.bin unsigned/bootloader/bootloader.bin
+              espsecure.py extract_public_key --version 2 --keyfile /key/key.pem dist/signing-public-key.pem
+            '
+
+      - name: Signing key matches the committed public key
+        run: |
+          if [ -f firmware/keys/signing-public-key.pem ]; then
+            diff -u firmware/keys/signing-public-key.pem dist/signing-public-key.pem
+          else
+            echo "::warning::firmware/keys/signing-public-key.pem is not committed; cannot pin the signing key"
+          fi
+
+      - name: Verify signatures
+        run: |
+          docker run --rm --network none --user "$(id -u):$(id -g)" -e HOME=/tmp \
+            -v "$PWD":/work -w /work "$(tools/idf-image.sh)" sh -euc '
+              espsecure.py verify_signature --version 2 --keyfile dist/signing-public-key.pem dist/ha-mini-display.bin
+              espsecure.py verify_signature --version 2 --keyfile dist/signing-public-key.pem dist/bootloader.bin
+            '
+
+      - name: OTA manifest and checksums
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+          SECURE_VERSION: ${{ needs.build.outputs.secure_version }}
+          REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -eu
+          cp unsigned/partition_table/partition-table.bin unsigned/ota_data_initial.bin \
+             unsigned/flasher_args.json unsigned/sbom.spdx dist/
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib
+          app = pathlib.Path("dist/ha-mini-display.bin").read_bytes()
+          manifest = {
+              "version": os.environ["VERSION"],
+              "secure_version": int(os.environ["SECURE_VERSION"]),
+              "size": len(app),
+              "sha256": hashlib.sha256(app).hexdigest(),
+              "url": f"https://github.com/{os.environ['REPO']}/releases/download/{os.environ['TAG']}/ha-mini-display.bin",
+          }
+          pathlib.Path("dist/manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
+          PY
+          (cd dist && sha256sum -- * > SHA256SUMS)
+          cat dist/manifest.json
+
+      # Attestations on private repositories need GitHub Enterprise Cloud.
+      - name: Build provenance attestation
+        if: ${{ !github.event.repository.private }}
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/*.bin
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --title "$TAG" --generate-notes --verify-tag

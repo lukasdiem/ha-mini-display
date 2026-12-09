@@ -1,0 +1,25 @@
+# Release build: applied on top of sdkconfig.defaults by the release workflow
+#   idf.py -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.release" build
+# Images are built unsigned and signed afterwards in CI with the key from the
+# protected `release` environment (see docs/release-signing.md).
+
+# ---- Secure Boot v2 (RSA-3072 PSS): ROM verifies bootloader, bootloader verifies app
+CONFIG_SECURE_BOOT=y
+CONFIG_SECURE_BOOT_V2_ENABLED=y
+CONFIG_SECURE_BOOT_V2_RSA_ENABLED=y
+CONFIG_SECURE_BOOT_BUILD_SIGNED_BINARIES=n
+CONFIG_SECURE_BOOT_ENABLE_AGGRESSIVE_KEY_REVOKE=n
+
+# ---- Flash encryption, release mode (no plaintext reflash over USB)
+CONFIG_SECURE_FLASH_ENC_ENABLED=y
+CONFIG_SECURE_FLASH_ENCRYPTION_MODE_RELEASE=y
+CONFIG_NVS_ENCRYPTION=y
+
+# ---- Anti-rollback: the secure version comes from firmware/secure_version.
+# The eFuse field holds 16 steps, so bump it only for security fixes.
+CONFIG_BOOTLOADER_APP_ANTI_ROLLBACK=y
+CONFIG_BOOTLOADER_APP_SEC_VER_SIZE_EFUSE_FIELD=16
+
+# ---- No debug paths into a locked device
+CONFIG_SECURE_BOOT_ALLOW_JTAG=n
+CONFIG_SECURE_UART_ROM_DL_MODE=y

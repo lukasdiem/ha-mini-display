@@ -1,0 +1,11 @@
+{
+  "name": "ha-mini-display (ESP-IDF)",
+  "build": { "dockerfile": "Dockerfile" },
+  "workspaceFolder": "/workspaces/ha-mini-display",
+  "customizations": {
+    "vscode": {
+      "extensions": ["espressif.esp-idf-extension", "llvm-vs-code-extensions.vscode-clangd"]
+    }
+  },
+  "runArgs": ["--privileged"]
+}
