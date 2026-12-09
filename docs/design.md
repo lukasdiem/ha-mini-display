@@ -98,6 +98,13 @@ The device is a Zigbee **end device** (sleepy when idle). It exposes one endpoin
 | 0x0020 clockface | enum8 | Selected face |
 | 0x0021 brightness | uint8 | Backlight % |
 | 0x0022 idle_timeout | uint16 (s) | Backlight off delay |
+| 0x0023 default_app | enum8 | App shown when idle (clock, laundry, ...) |
+| 0x0024 alert_mask | bitmap32 | Alert kinds this display shows (bit per kind) |
+| 0x0025 sleep_mode | enum8 | never, light_only, deep_after_idle |
+| 0x0026 deep_sleep_after | uint16 (min) | Idle time before deep sleep (battery only) |
+| 0x0027 deep_wake_interval | uint16 (min) | Timer wake to poll for alerts while in deep sleep |
+| 0x0028 auto_update | bool | Daily/periodic update check on or off |
+| 0x0029 update_interval | uint16 (h) | Hours between automatic checks |
 | 0x0030 ota_check | uint8 (write 1) | Start an update check over Wi-Fi |
 | 0x0031 ota_status | enum8 + uint8 % | Reported: idle, checking, downloading, failed |
 | 0x0032 fw_version | string | Reported: running version |
@@ -111,6 +118,25 @@ HA side (**ZHA**, decided), shipped in this repo under `ha/`:
 
 Because a sleepy end device only receives data when it polls its parent, writes are buffered by the parent
 and delivered at the next poll. Poll interval sets alert latency (see 5).
+
+### 4.1 Settings
+
+All user settings live in one `settings` module, stored in NVS, and are editable two ways:
+- **From HA**: each setting is a custom cluster attribute (table above), exposed by the ZHA quirk as select, number or switch entities on the device page. Changes take effect on the next poll, no reflash.
+- **On the device**: a settings app (long press) for the common ones: default app, clockface, brightness.
+
+| Setting | Default | Notes |
+|---|---|---|
+| Default app | clock | Any registered app that can be idle; shown when no alert or info app wants focus |
+| Alert subscriptions | hood | Bitmask of alert kinds. HA sends `alert_active` + `alert_kind`; the display ignores kinds it isn't subscribed to, so several displays can share one automation |
+| Sleep mode | deep_after_idle | `never` (always light sleep), `light_only`, `deep_after_idle`; deep sleep is only ever used on battery |
+| Deep sleep after | 30 min | Idle time on battery before deep sleep |
+| Deep sleep wake interval | 5 min | Trade-off between battery life and alert latency |
+| Auto update | on | Off means updates only start from the HA button |
+| Update interval | 24 h | Only runs on USB or battery above 50 % |
+| Clockface, brightness, idle timeout | digital, 70 %, 30 s | |
+
+New apps register their own settings keys with the module, so adding an app doesn't touch the settings code.
 
 ## 5. Power strategy: **USB and battery, switched automatically** (decided)
 
@@ -143,7 +169,7 @@ Build pipeline (GitHub Actions, on tag `v*`):
 3. Publish a GitHub Release with the signed `ha-mini-display.bin` and a small `manifest.json` (`version`, `secure_version`, `size`, `sha256`, asset URL).
 
 Device update flow:
-1. **Trigger**: HA writes `ota_check = 1` on the custom cluster (a button entity from the ZHA quirk), or a daily auto-check runs. Auto-checks run only on USB power or battery above 50 %.
+1. **Trigger**: HA writes `ota_check = 1` on the custom cluster (a button entity from the ZHA quirk), or the periodic auto-check runs (`auto_update`, `update_interval`, see 4.1). Auto-checks run only on USB power or battery above 50 %.
 2. Device brings Wi-Fi up (station only), fetches `https://github.com/lukasdiem/ha-mini-display/releases/latest/download/manifest.json`, and compares versions.
 3. If newer: downloads the signed bin with `esp_https_ota` (follows GitHub's redirect to its asset CDN) into the inactive OTA slot. Shows a progress screen.
 4. Signature, then SHA-256 check, then switch boot partition and reboot. The new app marks itself valid only after it rejoins Zigbee and draws a frame; otherwise the bootloader rolls back (`CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE`).
