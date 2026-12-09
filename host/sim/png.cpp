@@ -1,7 +1,10 @@
 #include "png.hpp"
 
+#include <fcntl.h>
+#include <unistd.h>
 #include <algorithm>
 #include <array>
+
 #include <cstdio>
 #include <vector>
 
@@ -99,12 +102,25 @@ bool writePng(const std::string& path, std::span<const uint16_t> rgb565, uint32_
     chunk(png, "IDAT", z);
     chunk(png, "IEND", {});
 
-    std::FILE* f = std::fopen(path.c_str(), "wb");
-    if (f == nullptr) {
+    return writeFile(path, png);
+}
+
+bool writeFile(const std::string& path, std::span<const uint8_t> data) {
+    // 0644, no following a symlink planted at the target.
+    const int fd = ::open(path.c_str(), O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC | O_NOFOLLOW, 0644);
+    if (fd < 0) {
         return false;
     }
-    const bool ok = std::fwrite(png.data(), 1, png.size(), f) == png.size();
-    return std::fclose(f) == 0 && ok;
+    std::size_t done = 0;
+    while (done < data.size()) {
+        const ssize_t n = ::write(fd, data.data() + done, data.size() - done);
+        if (n <= 0) {
+            ::close(fd);
+            return false;
+        }
+        done += static_cast<std::size_t>(n);
+    }
+    return ::close(fd) == 0;
 }
 
 }  // namespace hamd::sim

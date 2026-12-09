@@ -6,11 +6,12 @@
 //   hamd-sim --sdl
 //       Interactive window (build with -DHAMD_SIM_SDL=ON).
 
+#include <algorithm>
 #include <array>
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
-#include <fstream>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -60,7 +61,7 @@ int usage() {
 }
 
 void writeIndex(const Options& opt, const std::vector<const i18n::LangInfo*>& langs) {
-    std::ofstream f(opt.out + "/index.html");
+    std::ostringstream f;
     f << "<!doctype html><meta charset=utf-8><title>ha-mini-display screens</title>"
          "<style>body{background:#222;color:#ddd;font:14px system-ui;margin:24px}"
          "table{border-spacing:16px}img{width:172px;height:320px;border-radius:22px;image-rendering:pixelated}"
@@ -78,6 +79,21 @@ void writeIndex(const Options& opt, const std::vector<const i18n::LangInfo*>& la
         f << "</tr>";
     }
     f << "</table>\n";
+    const std::string html = f.str();
+    const std::string path = opt.out + "/index.html";
+    if (!sim::writeFile(path, {reinterpret_cast<const uint8_t*>(html.data()), html.size()})) {
+        static_cast<void>(std::fprintf(stderr, "cannot write %s\n", path.c_str()));
+    }
+}
+
+// Screenshots go only below the current directory, as a plain relative path.
+bool safeOutDir(const std::string& out) {
+    const std::filesystem::path p(out);
+    if (out.empty() || p.is_absolute()) {
+        return false;
+    }
+    const std::filesystem::path normal = p.lexically_normal();
+    return std::ranges::none_of(normal, [](const std::filesystem::path& part) { return part == ".."; });
 }
 
 int renderAll(const Options& opt) {
@@ -177,6 +193,11 @@ int main(int argc, char** argv) {
         } else {
             return usage();
         }
+    }
+
+    if (!safeOutDir(opt.out)) {
+        static_cast<void>(std::fprintf(stderr, "--out must be a relative path below the current directory\n"));
+        return 2;
     }
 
     lv_init();
