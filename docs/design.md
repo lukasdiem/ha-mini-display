@@ -54,20 +54,41 @@ Data flows one way: **Zigbee attribute write -> state_store -> event -> app_mana
 Apps never touch Zigbee directly. That keeps apps testable and lets the UI be developed in an
 LVGL desktop simulator (SDL) with a fake state_store.
 
+### 3.0 Language and coding rules
+
+Firmware is written in **C++20** (ESP-IDF's GCC toolchain supports it; set explicitly in CMake). Rules for a small MCU without PSRAM:
+
+- **No exceptions, no RTTI** (ESP-IDF defaults). Errors are returned as `esp_err_t` or a small `Result<T>` type.
+- **No heap allocation after startup** where avoidable: apps, faces and drivers are static objects; containers are fixed-size (`std::array`, a small ring buffer). LVGL keeps its own pool.
+- Use classes, `enum class`, `constexpr`, `std::string_view`, `std::span`, RAII guards (e.g. LVGL lock, I2C transaction). Avoid `<iostream>` and heavy STL pieces that pull in code size.
+- **C APIs are wrapped thinly, not hidden**:
+  - LVGL: apps use LVGL's C API directly inside `build()`; a few helpers in `ui/` (themed card, label, arc, `LvglLock` RAII for the LVGL mutex). No full C++ widget wrapper, which would cost flash and lag LVGL releases.
+  - Zigbee SDK: its C callbacks go to one `ZigbeeDevice` singleton that decodes attribute writes and pushes typed values into `StateStore`. Apps never see Zigbee types.
+  - Drivers: each a small class over the `esp_lcd` / `i2c_master` C API.
+- Formatting with `clang-format`, static checks with `clang-tidy` in CI.
+
 ### 3.1 Modular "apps" model
 
-```c
-typedef struct {
-    const char *id;                       // "clock", "alert", "laundry"
-    void (*init)(lv_obj_t *screen);        // build widgets once
-    void (*show)(void);                    // start timers/animations
-    void (*hide)(void);                    // stop timers, free transient objects
-    void (*on_state)(state_key_t key);     // react to state changes
-    app_priority_t (*want_focus)(void);    // NONE, IDLE, INFO, ALERT
-} app_t;
+```cpp
+namespace hamd {
+
+enum class Priority : uint8_t { None, Idle, Info, Alert };
+
+class App {
+public:
+    virtual ~App() = default;
+    virtual std::string_view id() const = 0;      // "clock", "alert", "laundry"
+    virtual void build(lv_obj_t* screen) = 0;      // create widgets once
+    virtual void onShow() {}                       // start timers/animations
+    virtual void onHide() {}                       // stop timers
+    virtual void onState(StateKey key) {}          // react to state changes
+    virtual Priority wantsFocus() const = 0;       // asked after every state change
+};
+
+} // namespace hamd
 ```
 
-- Apps register in a static table (`apps/registry.c`). Adding an app means one new folder and one table entry.
+- Apps are statically allocated objects registered in `apps/registry.cpp`. Adding an app means one new folder and one table entry.
 - **app_manager** asks every app for `want_focus()` after each state change and shows the highest priority.
   - `ALERT` (hood running): takes over immediately, wakes the backlight, stays until the state clears.
   - `INFO` (washer/dryer running): shown on wake or touch, rotates if several apps want INFO.
@@ -78,7 +99,7 @@ typedef struct {
 
 | App | Inputs | Notes |
 |---|---|---|
-| Clock | Zigbee Time cluster (UTC + time zone/DST from coordinator), settings.clockface | Faces are sub-modules (`clock/faces/digital_*.c`, `analog_*.c`), selected in settings or from HA |
+| Clock | Zigbee Time cluster (UTC + time zone/DST from coordinator), settings.clockface | Faces are subclasses of `ClockFace` (`clock/faces/digital_*.cpp`, `analog_*.cpp`), selected in settings or from HA |
 | Alert | `alert.active`, `alert.kind` (e.g. HOOD) | Full screen, high contrast, "Don't light the fireplace" message, pulsing accent; never sleeps while active |
 | Laundry | `washer.remaining_min`, `dryer.remaining_min`, `*.state` | Ring progress per machine; hides when both idle; optional "done" banner |
 
@@ -208,7 +229,7 @@ Third-party drivers are vendored (copied in with license) so a vanished registry
 
 ```
 firmware/
-  main/            app entry, wiring
+  main/            app_main.cpp, wiring
   components/
     core/          state_store, power_manager, settings
     ui/            app_manager, theme, fonts
