@@ -50,8 +50,8 @@ Battery level and voltage are reported to Home Assistant as sensors.
 
 ## Case
 
-A 3D-printable case is being designed. Its files and print notes will live in this section
-once they land in the repository.
+A two-part 3D-printable case holds the board and the battery, with magnets on the back and
+printed side buttons for BOOT and RESET. See [Case](case.md) for the STLs, parts list and assembly.
 
 ## Zigbee coordinator
 
