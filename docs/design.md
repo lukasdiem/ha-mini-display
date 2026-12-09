@@ -107,7 +107,7 @@ HA side (**ZHA**, decided), shipped in this repo under `ha/`:
 Because a sleepy end device only receives data when it polls its parent, writes are buffered by the parent
 and delivered at the next poll. Poll interval sets alert latency (see 5).
 
-## 5. Power strategy _(pending power source, recommended: USB + battery auto)_
+## 5. Power strategy: **USB and battery, switched automatically** (decided)
 
 | State | Display | MCU / radio | Wake sources | Est. draw* |
 |---|---|---|---|---|
@@ -120,6 +120,8 @@ and delivered at the next poll. Poll interval sets alert latency (see 5).
 - On USB: never enter deep sleep, use Idle-dim. Alerts arrive within one poll interval.
 - On battery: Idle-dim for a configurable time, then deep sleep. Alerts are then delayed up to the timer interval, which is a real trade-off for the hood warning.
 - Backlight PWM via LEDC, dimmed smoothly.
+- Power source detection: battery ADC (GPIO0) trend plus charger state at boot and on each wake; `power_manager` switches policy when USB is plugged or unplugged, with hysteresis so a brief dip doesn't flip modes.
+- The Zigbee Power Configuration cluster reports battery % and voltage so HA can show it and warn when low.
 
 ## 6. Signed OTA pipeline _(pending transport, recommended: Zigbee)_
 
