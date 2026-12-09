@@ -107,11 +107,17 @@ public:
 
 English is the default, German ships from day one, more languages are a file away.
 
-- **String tables** with LVGL's [`lv_i18n`](https://github.com/lvgl/lv_i18n): one YAML file per language (`i18n/en.yml`, `i18n/de.yml`), compiled to C at build time. Code uses `_("alert.hood.title")`; plural forms (e.g. "1 Minute / 5 Minuten") are handled. A missing German string falls back to English and fails the CI check.
+- **String tables** with LVGL's [`lv_i18n`](https://github.com/lvgl/lv_i18n): one YAML file per language (`i18n/en.yml`, `i18n/de.yml`), compiled to C at build time. Code uses `_("alert.hood.title")`; plural forms (e.g. "1 Minute / 5 Minuten") are handled. 
+- **Adding a language = adding one file.** Copy `i18n/en.yml` to e.g. `i18n/fr.yml` and translate it. Everything else is derived at build time:
+  - the C string tables (`lv_i18n compile`),
+  - the `language` enum and the list in the settings app and HA select (generated from the files present, ordered by a fixed code list so existing values never shift),
+  - the font glyph set: a build script scans all language files and passes exactly the characters used to `lv_font_conv`, so new letters (é, ł, ...) get included automatically.
+  - Missing keys fall back to English at runtime. CI reports coverage per language and fails only for languages marked `complete: true` in the file header, so a partial translation can land and improve over time.
+  - `docs/adding-a-language.md` walks through it.
 - **Language choice**: a `language` setting (custom cluster attribute, select entity in HA) plus the on-device settings app. HA doesn't push its own UI language to Zigbee devices, so the HA blueprint can set it once from your HA language; default `en`.
 - **Locale formatting** goes with the language: weekday and month names, date order (Mi., 9. Dez. vs Wed, Dec 9), 24 h vs 12 h (own setting, default 24 h for German).
 - **Text from HA**: the alert app also accepts an optional `alert_text` string attribute, so an automation can send its own wording (in any language) instead of the built-in text.
-- **Fonts**: generated with LVGL's font converter, subset to Latin-1 plus a few typographic characters (ä ö ü ß, €, °, en dash), so German renders correctly without wasting flash.
+- **Fonts**: generated with LVGL's font converter, subset to the characters the language files actually use plus digits and symbols (°, €, en dash), so German umlauts and ß render correctly without wasting flash. Scripts outside Latin/Cyrillic/Greek (e.g. CJK) would need a larger font and are out of scope for now.
 - **Text must fit, checked automatically**: German strings are often 30 to 40 % longer than English. Rules:
   - Every label has a fixed max width and a defined overflow mode (wrap to N lines or shrink to a smaller font step, never clip silently).
   - A CI job renders every screen in every language in the headless LVGL simulator and fails if any label overflows its box; it uploads screenshots per language so layouts can be reviewed in the PR.
@@ -260,7 +266,7 @@ Preference order: ESP-IDF built-in > Espressif managed component > widely used c
 | QMI8658 IMU (wake on tap/tilt) | `waveshare/qmi8658` (board vendor) or `espp/qmi8658` | Component Registry |
 | UI development on desktop | LVGL PC simulator (SDL2) | LVGL |
 | Translations | `lv_i18n` (YAML to C, plurals) | LVGL |
-| Fonts | `lv_font_conv` (subset Latin-1) | LVGL |
+| Fonts | `lv_font_conv` (glyph subset from language files) | LVGL |
 
 Display and touch drivers are vendored because they are small, single-maintainer packages; we pin a reviewed copy and can patch it.
 
