@@ -203,27 +203,67 @@ Wi-Fi credentials:
 - Normal path: written once from HA through write-only custom cluster attributes (`wifi_ssid`, `wifi_psk`), carried over the encrypted Zigbee network, stored in encrypted NVS.
 - **Fallback on the device** (if Zigbee pairing or HA provisioning fails): Settings > Wi-Fi shows a scan list of nearby networks (strongest first, lock icon for secured ones). Picking one opens a password field with LVGL's on-screen keyboard, shown in landscape for usable key size, with a show/hide toggle. The device tests the connection, then saves on success or shows the error.
 - **Recovery mode**: holding BOOT (GPIO8) during power-up, or choosing it in settings, starts a screen with: Wi-Fi setup (above), "Update now from GitHub", and "Reset Zigbee pairing". This lets a device with broken Zigbee still fetch a fixed signed firmware.
+- Phone provisioning via `espressif/network_provisioning` (SoftAP or BLE with Espressif's ESP SoftAP/BLE Provisioning apps) as an alternative to typing on the small screen; available in recovery mode only, since it pauses Zigbee.
 - USB serial console as a last resort.
 
 First flash is over USB with `idf.py` plus a one-time script that enables secure boot and flash encryption (documented in `docs/flashing.md` later).
 
 ## 7. Dependencies
 
-| Dependency | Source | Purpose |
-|---|---|---|
-| ESP-IDF v5.5.x (LTS) or newer | Espressif | SDK, FreeRTOS, secure boot, OTA, power management |
-| `espressif/esp-zigbee-lib` + `esp-zboss-lib` | IDF Component Registry | Zigbee end device, ZCL |
-| `esp_https_ota`, `esp_wifi`, cert bundle | ESP-IDF (built in) | Signed OTA over Wi-Fi |
-| `lvgl/lvgl` 9.x | IDF Component Registry | UI |
-| `espressif/esp_lvgl_port` | IDF Component Registry | LVGL tick/task, display + touch glue |
-| JD9853 `esp_lcd` driver | `mydazy/esp_lcd_jd9853` or Waveshare demo, vendored | Panel init |
-| AXS5106L `esp_lcd_touch` driver | `mydazy/esp_lcd_touch_axs5106l` or Waveshare demo, vendored | Touch |
-| QMI8658 driver | small in-repo driver | Wake on tap/tilt |
-| LVGL SDL simulator | lvgl | Develop UI on desktop |
-| GitHub Actions: `espressif/esp-idf-ci-action`, `softprops/action-gh-release` | GitHub | Build, sign, release |
-| ZHA (zigpy, quirks v2) | HA side | Custom cluster quirk |
+Rule: **use established, maintained packages first**; write our own code only for the glue that is specific to this project.
+Preference order: ESP-IDF built-in > Espressif managed component > widely used community component (vendored) > own code.
 
-Third-party drivers are vendored (copied in with license) so a vanished registry package can't break builds.
+### 7.1 Platform and system (Espressif)
+
+| Need | Package | Source |
+|---|---|---|
+| SDK, RTOS, power management, sleep | ESP-IDF (v5.5 LTS or v6.x, pinned to whichever esp-zigbee-sdk officially supports) | Espressif |
+| Zigbee end device, ZCL, Time cluster | `espressif/esp-zigbee-lib` + `espressif/esp-zboss-lib` | Component Registry |
+| Wi-Fi connection, scan | `esp_wifi`, `esp_netif`, `esp_event` | ESP-IDF built-in |
+| Wi-Fi provisioning (SoftAP / BLE from phone app) | `espressif/network_provisioning` (successor of IDF's `wifi_provisioning`, [migration note](https://docs.espressif.com/projects/esp-idf/en/v6.0/esp32/migration-guides/release-6.x/6.0/provisioning.html)) | Component Registry |
+| HTTPS download + OTA write, rollback | `esp_https_ota`, `app_update`, `esp_crt_bundle` | ESP-IDF built-in |
+| Secure boot, signing, flash encryption | Secure Boot v2, `espsecure.py`, `espefuse.py` | ESP-IDF built-in |
+| Settings storage | NVS (`nvs_flash`, encrypted NVS) | ESP-IDF built-in |
+| Manifest JSON parsing | `cJSON` (`espressif/cjson` on IDF 6) | ESP-IDF / Registry |
+| BOOT button (short/long press, debounce) | `espressif/button` | Component Registry |
+| Battery voltage | `esp_adc` with calibration | ESP-IDF built-in |
+| Backlight PWM | `driver/ledc` | ESP-IDF built-in |
+| Unit tests on device | Unity, `pytest-embedded` | ESP-IDF built-in |
+
+### 7.2 Display, touch, sensors, UI
+
+| Need | Package | Source |
+|---|---|---|
+| UI toolkit | `lvgl/lvgl` 9.x | Component Registry |
+| LVGL task, tick, display + touch glue | `espressif/esp_lvgl_port` | Component Registry |
+| Panel base API | `esp_lcd` | ESP-IDF built-in |
+| Touch base API | `espressif/esp_lcd_touch` | Component Registry |
+| JD9853 panel init | `mydazy/esp_lcd_jd9853` or Waveshare's IDF demo driver, **vendored** | Community |
+| AXS5106L touch | `mydazy/esp_lcd_touch_axs5106l` or Waveshare's demo driver, **vendored** | Community |
+| QMI8658 IMU (wake on tap/tilt) | `waveshare/qmi8658` (board vendor) or `espp/qmi8658` | Component Registry |
+| UI development on desktop | LVGL PC simulator (SDL2) | LVGL |
+
+Display and touch drivers are vendored because they are small, single-maintainer packages; we pin a reviewed copy and can patch it.
+
+### 7.3 Build, CI, HA side
+
+| Need | Package |
+|---|---|
+| CI build | `espressif/esp-idf-ci-action` |
+| Release upload | `softprops/action-gh-release` |
+| Lint / format | `clang-format`, `clang-tidy` |
+| HA integration | ZHA quirks v2 (zigpy), as a custom quirk file |
+
+### 7.4 What stays custom, and why
+
+| Piece | Why no package |
+|---|---|
+| App manager, apps, clockfaces, theme | This is the product itself |
+| `StateStore`, `Settings` facade over NVS | Thin typed layer (~200 lines) over NVS and events so apps don't depend on Zigbee or NVS keys |
+| Custom Zigbee cluster definition + ZHA quirk | Device-specific data model; built on esp-zigbee-lib and zigpy APIs |
+| GitHub release check (fetch `manifest.json`, compare versions, hand URL to `esp_https_ota`) | ~100 lines. Existing GitHub OTA components ([esp_ghota](https://components.espressif.com/components/fishwaldo/esp_ghota/versions/0.0.1), [esp_gh_ota](https://components.espressif.com/components/matterizelabs/esp_gh_ota)) are either unmaintained or very new; we re-evaluate before implementation and adopt one if it's mature |
+| Power manager (sleep policy, wake sources) | Policy is specific to this board and use; built on IDF's `esp_pm` and sleep APIs |
+| On-device Wi-Fi picker screen | UI only; connection, scan and storage use `esp_wifi` |
 
 ## 8. Repository layout (planned)
 
