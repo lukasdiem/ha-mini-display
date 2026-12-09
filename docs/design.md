@@ -99,9 +99,9 @@ The device is a Zigbee **end device** (sleepy when idle). It exposes one endpoin
 | 0x0021 brightness | uint8 | Backlight % |
 | 0x0022 idle_timeout | uint16 (s) | Backlight off delay |
 
-HA side, shipped in this repo under `ha/`:
-- **Zigbee2MQTT**: an external converter exposing these as entities _(pending choice of ZHA vs Z2M)_.
-- **ZHA**: a quirks v2 file doing the same.
+HA side (**ZHA**, decided), shipped in this repo under `ha/`:
+- A **ZHA quirks v2** file (installed via `zha: custom_quirks_path:`) that defines the custom cluster and exposes the attributes as HA entities (switch, select, number). Writes from HA go straight to the device's attributes.
+- ZHA's coordinator answers Time cluster reads, which the clock uses for sync.
 - Example **automations / blueprint**: hood plug power > threshold -> write `alert_active`; washer/dryer remaining-time sensors -> write `*_remaining`.
 
 Because a sleepy end device only receives data when it polls its parent, writes are buffered by the parent
@@ -134,9 +134,7 @@ Pipeline (GitHub Actions, on tag `v*`):
 2. Sign `app.bin` with `espsecure.py sign_data` using the key from secrets.
 3. Wrap the signed app in a Zigbee OTA file with esp-zigbee-sdk's `image_builder_tool.py` (manufacturer code, image type, file version derived from the tag).
 4. Publish a GitHub Release with: signed `app.bin` (Wi-Fi/USB), `.ota` file (Zigbee), and an OTA index JSON.
-5. HA picks it up:
-   - Z2M: `ota.zigbee_ota_override_index_location` pointing at the release index JSON.
-   - ZHA: `zigpy_config.ota.extra_providers` with a remote index URL ([background](https://privatehomelab.com/zha-ota-firmware-updates-extra-providers-explained/)).
+5. ZHA picks it up via `zigpy_config.ota.extra_providers` pointing at the release's index JSON (or a local `advanced` folder as fallback), see [background](https://privatehomelab.com/zha-ota-firmware-updates-extra-providers-explained/).
    - The update appears as a normal HA update entity.
 
 Transport trade-off:
@@ -159,7 +157,7 @@ First flash is over USB with `idf.py` plus a one-time script that enables secure
 | QMI8658 driver | small in-repo driver | Wake on tap/tilt |
 | LVGL SDL simulator | lvgl | Develop UI on desktop |
 | GitHub Actions: `espressif/esp-idf-ci-action`, `softprops/action-gh-release` | GitHub | Build, sign, release |
-| Zigbee2MQTT >= 2.x or ZHA (zigpy) | HA side | Converter / quirk + OTA provider |
+| ZHA (zigpy, quirks v2) | HA side | Custom cluster quirk + OTA provider |
 
 Third-party drivers are vendored (copied in with license) so a vanished registry package can't break builds.
 
@@ -177,8 +175,7 @@ firmware/
   sdkconfig.defaults, partitions.csv (factory-less, ota_0/ota_1)
 sim/               LVGL SDL simulator build of ui/ + apps/
 ha/
-  z2m/             external converter
-  zha/             quirk
+  zha/             quirks v2 file for the custom cluster
   blueprints/      hood alert, laundry
 .github/workflows/ build.yml, release.yml (sign + ota file + index)
 docs/
