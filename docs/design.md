@@ -203,7 +203,7 @@ Wi-Fi credentials:
 - Normal path: written once from HA through write-only custom cluster attributes (`wifi_ssid`, `wifi_psk`), carried over the encrypted Zigbee network, stored in encrypted NVS.
 - **Fallback on the device** (if Zigbee pairing or HA provisioning fails): Settings > Wi-Fi shows a scan list of nearby networks (strongest first, lock icon for secured ones). Picking one opens a password field with LVGL's on-screen keyboard, shown in landscape for usable key size, with a show/hide toggle. The device tests the connection, then saves on success or shows the error.
 - **Recovery mode**: holding BOOT (GPIO8) during power-up, or choosing it in settings, starts a screen with: Wi-Fi setup (above), "Update now from GitHub", and "Reset Zigbee pairing". This lets a device with broken Zigbee still fetch a fixed signed firmware.
-- Phone provisioning via `espressif/network_provisioning` (SoftAP or BLE with Espressif's ESP SoftAP/BLE Provisioning apps) as an alternative to typing on the small screen; available in recovery mode only, since it pauses Zigbee.
+- **WiFiManager-style captive portal** _(pending, recommended)_, in recovery mode only since it pauses Zigbee: the display opens an access point `ha-mini-display-XXXX` and shows a QR code to join it. The phone's captive-portal check opens a page listing scanned networks; you pick one, type the password, and the display tests it and saves it. Built from ESP-IDF parts: `esp_http_server`, the DNS server from Espressif's `captive_portal` example, and `esp_wifi` scan. That is the same flow as Arduino WiFiManager without pulling in the Arduino core.
 - USB serial console as a last resort.
 
 First flash is over USB with `idf.py` plus a one-time script that enables secure boot and flash encryption (documented in `docs/flashing.md` later).
@@ -220,7 +220,7 @@ Preference order: ESP-IDF built-in > Espressif managed component > widely used c
 | SDK, RTOS, power management, sleep | ESP-IDF (v5.5 LTS or v6.x, pinned to whichever esp-zigbee-sdk officially supports) | Espressif |
 | Zigbee end device, ZCL, Time cluster | `espressif/esp-zigbee-lib` + `espressif/esp-zboss-lib` | Component Registry |
 | Wi-Fi connection, scan | `esp_wifi`, `esp_netif`, `esp_event` | ESP-IDF built-in |
-| Wi-Fi provisioning (SoftAP / BLE from phone app) | `espressif/network_provisioning` (successor of IDF's `wifi_provisioning`, [migration note](https://docs.espressif.com/projects/esp-idf/en/v6.0/esp32/migration-guides/release-6.x/6.0/provisioning.html)) | Component Registry |
+| Captive portal (WiFiManager-style) | `esp_http_server` + `dns_server` from IDF's `protocols/http_server/captive_portal` example | ESP-IDF built-in / example |
 | HTTPS download + OTA write, rollback | `esp_https_ota`, `app_update`, `esp_crt_bundle` | ESP-IDF built-in |
 | Secure boot, signing, flash encryption | Secure Boot v2, `espsecure.py`, `espefuse.py` | ESP-IDF built-in |
 | Settings storage | NVS (`nvs_flash`, encrypted NVS) | ESP-IDF built-in |
@@ -264,6 +264,7 @@ Display and touch drivers are vendored because they are small, single-maintainer
 | GitHub release check (fetch `manifest.json`, compare versions, hand URL to `esp_https_ota`) | ~100 lines. Existing GitHub OTA components ([esp_ghota](https://components.espressif.com/components/fishwaldo/esp_ghota/versions/0.0.1), [esp_gh_ota](https://components.espressif.com/components/matterizelabs/esp_gh_ota)) are either unmaintained or very new; we re-evaluate before implementation and adopt one if it's mature |
 | Power manager (sleep policy, wake sources) | Policy is specific to this board and use; built on IDF's `esp_pm` and sleep APIs |
 | On-device Wi-Fi picker screen | UI only; connection, scan and storage use `esp_wifi` |
+| Captive portal page (one HTML page + 3 HTTP handlers) | Arduino WiFiManager would need the Arduino core as a component (pins IDF version, adds flash); the ESP-IDF WiFiManager ports found are very young ([esp_wifi_manager](https://components.espressif.com/components/tuanpmt/esp_wifi_manager)) |
 
 ## 8. Repository layout (planned)
 
