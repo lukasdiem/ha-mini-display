@@ -52,7 +52,7 @@ have something to show, long press opens settings. An alert cannot be swiped awa
 
 ## Simulator
 
-`build/host/sim/hamd-sim --out DIR [--lang de] [--check]` renders headlessly with a fixed
+`build/host/sim/hamd-sim [--lang de] [--check]`, run from the repository root, renders to `build/screens/` headlessly with a fixed
 time (Wed 9 Dec 2026, 21:14, as in the UI spec). For an interactive window install SDL2
 and configure with `cmake -S host -B build/host-sdl -DHAMD_SIM_SDL=ON`, then run
 `build/host-sdl/sim/hamd-sim --sdl`.

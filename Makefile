@@ -65,7 +65,7 @@ test: host
 	ctest --test-dir $(HOST_BUILD) --output-on-failure
 
 sim: host
-	$(HOST_BUILD)/sim/hamd-sim --out build/screens --check
+	$(HOST_BUILD)/sim/hamd-sim --check
 
 i18n-check:
 	python3 tools/i18n_gen.py check i18n/*.yml

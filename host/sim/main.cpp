@@ -1,8 +1,9 @@
 // Host simulator for the display UI.
 //
-//   hamd-sim --out DIR [--lang CODE|all] [--check]
-//       Renders every scenario in every language to DIR/<lang>/<scenario>.png,
-//       writes DIR/index.html, and with --check exits 1 if any text does not fit.
+//   hamd-sim [--lang CODE|all] [--check]
+//       Renders every scenario in every language to build/screens/<lang>/<scenario>.png
+//       (relative to the current directory; run from the repository root),
+//       writes build/screens/index.html, and with --check exits 1 if any text does not fit.
 //   hamd-sim --sdl
 //       Interactive window (build with -DHAMD_SIM_SDL=ON).
 
@@ -30,6 +31,8 @@ namespace {
 
 using namespace hamd;  // NOLINT(google-build-using-namespace)
 
+// Fixed output location: the simulator never writes where a command line points it.
+const std::string kOutDir = "build/screens";  // NOLINT(cert-err58-cpp)
 constexpr uint32_t kW = theme::kScreenWidth;
 constexpr uint32_t kH = theme::kScreenHeight;
 
@@ -49,18 +52,17 @@ LocalTime simNow() {
 }
 
 struct Options {
-    std::string out = "screenshots";
     std::string lang = "all";
     bool check = false;
     bool sdl = false;
 };
 
 int usage() {
-    static_cast<void>(std::fprintf(stderr, "usage: hamd-sim [--out DIR] [--lang CODE|all] [--check] [--sdl]\n"));
+    static_cast<void>(std::fprintf(stderr, "usage: hamd-sim [--lang CODE|all] [--check] [--sdl]\n"));
     return 2;
 }
 
-void writeIndex(const Options& opt, const std::vector<const i18n::LangInfo*>& langs) {
+void writeIndex(const std::vector<const i18n::LangInfo*>& langs) {
     std::ostringstream f;
     f << "<!doctype html><meta charset=utf-8><title>ha-mini-display screens</title>"
          "<style>body{background:#222;color:#ddd;font:14px system-ui;margin:24px}"
@@ -80,20 +82,10 @@ void writeIndex(const Options& opt, const std::vector<const i18n::LangInfo*>& la
     }
     f << "</table>\n";
     const std::string html = f.str();
-    const std::string path = opt.out + "/index.html";
+    const std::string path = kOutDir + "/index.html";
     if (!sim::writeFile(path, {reinterpret_cast<const uint8_t*>(html.data()), html.size()})) {
         static_cast<void>(std::fprintf(stderr, "cannot write %s\n", path.c_str()));
     }
-}
-
-// Screenshots go only below the current directory, as a plain relative path.
-bool safeOutDir(const std::string& out) {
-    const std::filesystem::path p(out);
-    if (out.empty() || p.is_absolute()) {
-        return false;
-    }
-    const std::filesystem::path normal = p.lexically_normal();
-    return std::ranges::none_of(normal, [](const std::filesystem::path& part) { return part == ".."; });
 }
 
 int renderAll(const Options& opt) {
@@ -121,7 +113,7 @@ int renderAll(const Options& opt) {
     int problems = 0;
     int renders = 0;
     for (const auto* lang : langs) {
-        std::filesystem::create_directories(opt.out + "/" + lang->code);
+        std::filesystem::create_directories(kOutDir + "/" + lang->code);
         state.set(StateKey::Language, static_cast<int32_t>(lang->lang));
         for (const auto& sc : sim::scenarios()) {
             for (int v = 0; v < sc.variants; ++v) {
@@ -142,7 +134,7 @@ int renderAll(const Options& opt) {
                     ++problems;
                 }
                 if (v == 0) {
-                    const std::string path = opt.out + "/" + lang->code + "/" + std::string(sc.name) + ".png";
+                    const std::string path = kOutDir + "/" + lang->code + "/" + std::string(sc.name) + ".png";
                     if (!sim::writePng(path, g_frame, kW, kH)) {
                         static_cast<void>(std::fprintf(stderr, "cannot write %s\n", path.c_str()));
                         return 1;
@@ -151,9 +143,9 @@ int renderAll(const Options& opt) {
             }
         }
     }
-    writeIndex(opt, langs);
+    writeIndex(langs);
     std::printf("%d renders in %zu language(s), %d text-fit problem(s). Screenshots: %s/index.html\n", renders,
-                langs.size(), problems, opt.out.c_str());
+                langs.size(), problems, kOutDir.c_str());
     return opt.check && problems > 0 ? 1 : 0;
 }
 
@@ -182,9 +174,7 @@ int main(int argc, char** argv) {
     Options opt;
     for (int i = 1; i < argc; ++i) {
         const std::string a = argv[i];
-        if (a == "--out" && i + 1 < argc) {
-            opt.out = argv[++i];
-        } else if (a == "--lang" && i + 1 < argc) {
+        if (a == "--lang" && i + 1 < argc) {
             opt.lang = argv[++i];
         } else if (a == "--check") {
             opt.check = true;
@@ -193,11 +183,6 @@ int main(int argc, char** argv) {
         } else {
             return usage();
         }
-    }
-
-    if (!safeOutDir(opt.out)) {
-        static_cast<void>(std::fprintf(stderr, "--out must be a relative path below the current directory\n"));
-        return 2;
     }
 
     lv_init();
