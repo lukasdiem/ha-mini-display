@@ -203,7 +203,7 @@ Wi-Fi credentials:
 - Normal path: written once from HA through write-only custom cluster attributes (`wifi_ssid`, `wifi_psk`), carried over the encrypted Zigbee network, stored in encrypted NVS.
 - **Fallback on the device** (if Zigbee pairing or HA provisioning fails): Settings > Wi-Fi shows a scan list of nearby networks (strongest first, lock icon for secured ones). Picking one opens a password field with LVGL's on-screen keyboard, shown in landscape for usable key size, with a show/hide toggle. The device tests the connection, then saves on success or shows the error.
 - **Recovery mode**: holding BOOT (GPIO8) during power-up, or choosing it in settings, starts a screen with: Wi-Fi setup (above), "Update now from GitHub", and "Reset Zigbee pairing". This lets a device with broken Zigbee still fetch a fixed signed firmware.
-- **WiFiManager-style captive portal** _(pending, recommended)_, in recovery mode only since it pauses Zigbee: the display opens an access point `ha-mini-display-XXXX` and shows a QR code to join it. The phone's captive-portal check opens a page listing scanned networks; you pick one, type the password, and the display tests it and saves it. Built from ESP-IDF parts: `esp_http_server`, the DNS server from Espressif's `captive_portal` example, and `esp_wifi` scan. That is the same flow as Arduino WiFiManager without pulling in the Arduino core.
+- **WiFiManager-style captive portal** (decided), in recovery mode only since it pauses Zigbee: the display opens an access point `ha-mini-display-XXXX` and shows a QR code to join it. The phone's captive-portal check opens a page listing scanned networks; you pick one, type the password, and the display tests it and saves it. Built from ESP-IDF parts: `esp_http_server`, the DNS server from Espressif's `captive_portal` example, and `esp_wifi` scan. That is the same flow as Arduino WiFiManager without pulling in the Arduino core.
 - USB serial console as a last resort.
 
 First flash is over USB with `idf.py` plus a one-time script that enables secure boot and flash encryption (documented in `docs/flashing.md` later).
@@ -266,7 +266,18 @@ Display and touch drivers are vendored because they are small, single-maintainer
 | On-device Wi-Fi picker screen | UI only; connection, scan and storage use `esp_wifi` |
 | Captive portal page (one HTML page + 3 HTTP handlers) | Arduino WiFiManager would need the Arduino core as a component (pins IDF version, adds flash); the ESP-IDF WiFiManager ports found are very young ([esp_wifi_manager](https://components.espressif.com/components/tuanpmt/esp_wifi_manager)) |
 
-## 8. Repository layout (planned)
+## 8. Build and maintainability
+
+Goals: anyone can build it with one command, builds are reproducible, and upgrades are deliberate.
+
+- **One-command build**: `docker run --rm -v $PWD:/project -w /project/firmware espressif/idf:<pinned> idf.py build`, wrapped as `make build` / `make flash` / `make sim`. A **VS Code devcontainer** uses the same image, so local, devcontainer and CI builds are identical. A native ESP-IDF install also works.
+- **Pinned versions**: ESP-IDF image tag pinned in one place (`.idf-version`), component versions locked in `dependencies.lock` (committed), LVGL major version pinned. GitHub Actions pinned by version.
+- **Upgrades on purpose**: Dependabot opens PRs for GitHub Actions and the IDF image; component bumps via `idf.py update-dependencies` in a PR, which CI must build before merge.
+- **CI on every PR**: firmware build, LVGL simulator build, `clang-format` check, `clang-tidy`, host unit tests for `StateStore`/`Settings`/app manager logic. Release workflow only on tags.
+- **Future-proof seams**: board specifics (pins, panel, touch) live in one `board/` header and driver component, so another ESP32-C6/H2 board is a new board file, not a rewrite. Apps talk only to `StateStore`, so the Zigbee layer could later be swapped (e.g. Thread/Matter) without touching UI code.
+- **Docs**: `README` quick start, `docs/flashing.md` (first secure flash), `docs/adding-an-app.md`.
+
+## 9. Repository layout (planned)
 
 ```
 firmware/
@@ -278,15 +289,18 @@ firmware/
     zigbee/        clusters, time sync
     ota/           Wi-Fi bring-up, manifest check, esp_https_ota
     drivers/       jd9853, axs5106l, qmi8658, battery
-  sdkconfig.defaults, partitions.csv (factory-less, ota_0/ota_1)
+  board/           pin map and board config (Waveshare C6 1.47 touch)
+  sdkconfig.defaults, partitions.csv (factory-less, ota_0/ota_1), dependencies.lock
 sim/               LVGL SDL simulator build of ui/ + apps/
 ha/
   zha/             quirks v2 file for the custom cluster
   blueprints/      hood alert, laundry
 .github/workflows/ build.yml, release.yml (sign + ota file + index)
 docs/
+.devcontainer/      same pinned espressif/idf image as CI
+Makefile           build, flash, sim, format
 ```
 
-## 9. Design language (to decide next)
+## 10. Design language (to decide next)
 
 To settle in a follow-up: color palette (dark base with one accent, alert red/amber), typography (one variable-width sans for UI, tabular figures for clock), clockface set, motion style. The theme lives in `ui/theme` so palettes can be swapped without touching apps.
