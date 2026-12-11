@@ -41,14 +41,26 @@ docker compose run --rm build        # or: make build
 ```
 
 The first run downloads the ESP-IDF image (a few GB) and the firmware's components.
-The result is in `firmware/build/` (`ha-mini-display.bin`, bootloader, partition table).
+The result is in `firmware/build/`: `merged-binary.bin` (everything in one file, for the
+browser flasher) plus the separate app, bootloader and partition table.
+
+No Docker? Every CI run of a pull request or of `main` builds the same files: open the run
+under **Actions > CI**, and download the `firmware-dev` artifact.
 
 **2. Connect the board** with a USB-C data cable. It shows up as a serial port:
 `/dev/ttyACM0` on Linux, `/dev/cu.usbmodem…` on macOS (`ls /dev/cu.usbmodem*`),
 `COM…` on Windows (Device Manager). If no port appears, hold **BOOT**, plug the cable in,
 then release BOOT.
 
-**3. Flash**
+**3. Flash**, using whichever of these suits you:
+
+- **In the browser, nothing to install**: open Espressif's web flasher
+  [espressif.github.io/esptool-js](https://espressif.github.io/esptool-js/) in **Chrome or Edge**
+  (it needs Web Serial; Firefox and Safari lack it).
+  1. Baudrate 460800, click **Connect** and pick the board's serial port.
+  2. Flash Address `0x0`, choose `firmware/build/merged-binary.bin`.
+  3. Click **Program**, wait until it reports the flash as done, then unplug and replug
+     the USB cable to start the new firmware.
 
 - **Linux**, all in Docker, with the serial monitor afterwards (exit with `Ctrl+]`):
 

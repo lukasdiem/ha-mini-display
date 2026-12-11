@@ -25,7 +25,7 @@ services:
     # Runs as root (ESP-IDF keeps state in /opt/esp), then hands the output back to you.
     command: >-
       sh -c 'git config --global --add safe.directory "*";
-      idf.py build; rc=$$?;
+      idf.py build && idf.py merge-bin; rc=$$?;
       chown -R "$$HOST_UID:$$HOST_GID" /project/firmware; exit $$rc'
 
   flash:

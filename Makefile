@@ -32,7 +32,7 @@ TIDY_SOURCES = $(filter %.cpp,$(filter-out firmware/components/board/% firmware/
 .PHONY: build size build-release sbom sbom-check flash flash-host idf-shell host sim test check format format-check tidy cppcheck i18n-check fonts fonts-check clean
 
 build:
-	$(call idf,idf.py build)
+	$(call idf,idf.py build && idf.py merge-bin)
 
 size:
 	$(call idf,idf.py size)
