@@ -37,8 +37,8 @@ pin map.
 The display runs from USB or from a single-cell LiPo. The board has **no battery connector**:
 the battery is soldered to the **VBAT** and **GND** through-holes.
 
-The case is sized for an **LP402535** cell (3.7 V, 320 mAh, 25.5 x 37 x 4.3 mm). Check the
-polarity before soldering; a reversed cell can damage the charger.
+The current [case](case.md) is USB-powered and has no room for a battery. If you fit one
+anyway, check the polarity before soldering; a reversed cell can damage the charger.
 
 The display detects which one it is on and picks a sleep policy (see [Settings > Sleep](../settings.md#sleep)):
 
@@ -50,8 +50,8 @@ Battery level and voltage are reported to Home Assistant as sensors.
 
 ## Case
 
-A 3D-printable case is being designed. Its files and print notes will live in this section
-once they land in the repository.
+A compact 3D-printable housing holds the display flush, screwed to its own M2 standoffs, with
+magnets on the back and push buttons for BOOT and RESET. See [Case](case.md) for the STLs, parts list and assembly.
 
 ## Zigbee coordinator
 
