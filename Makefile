@@ -29,7 +29,7 @@ CXX_SOURCES = $(shell git ls-files --cached --others --exclude-standard 'firmwar
 	'host/*.[ch]pp')
 TIDY_SOURCES = $(filter %.cpp,$(filter-out firmware/components/board/% firmware/main/%,$(CXX_SOURCES)))
 
-.PHONY: build size build-release sbom sbom-check flash flash-host idf-shell host sim test check format format-check tidy cppcheck i18n-check fonts fonts-check clean
+.PHONY: build size build-release build-wifi-example sbom sbom-check flash flash-host idf-shell host sim test check format format-check tidy cppcheck i18n-check fonts fonts-check clean
 
 build:
 	$(call idf,idf.py build && idf.py merge-bin)
@@ -41,6 +41,11 @@ build-release:
 	echo "CONFIG_BOOTLOADER_APP_SECURE_VERSION=$$(cat firmware/secure_version)" > firmware/sdkconfig.secure_version
 	$(call idf,idf.py -B build-release -D SDKCONFIG=build-release/sdkconfig \
 		-D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.release;sdkconfig.secure_version" build)
+
+# CI only: compiles the developer Wi-Fi time option with the example settings.
+build-wifi-example:
+	$(call idf,idf.py -B build-wifi -D SDKCONFIG=build-wifi/sdkconfig \
+		-D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.dev.example" build)
 
 # SPDX SBOM of the release build (all ESP-IDF and managed components), via Espressif's esp-idf-sbom.
 sbom:

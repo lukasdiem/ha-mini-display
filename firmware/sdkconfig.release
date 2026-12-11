@@ -23,3 +23,6 @@ CONFIG_BOOTLOADER_APP_SEC_VER_SIZE_EFUSE_FIELD=16
 # ---- No debug paths into a locked device
 CONFIG_SECURE_BOOT_ALLOW_JTAG=n
 CONFIG_SECURE_UART_ROM_DL_MODE=y
+
+# ---- Developer options never ship
+CONFIG_HAMD_DEV_WIFI_TIME=n

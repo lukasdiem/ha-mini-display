@@ -82,6 +82,25 @@ then release BOOT.
 After the reset the display shows the clock face. Until Zigbee is in (next step), it has no
 time source, so it shows `--` and "Waiting for time".
 
+### Testing the clock over Wi-Fi (developer option)
+
+Until the display gets its time over Zigbee, a development build can join your Wi-Fi and set
+the clock from the internet:
+
+```sh
+cp firmware/sdkconfig.dev.example firmware/sdkconfig.dev   # git-ignored
+# edit firmware/sdkconfig.dev: Wi-Fi name, password, time zone
+rm -f firmware/sdkconfig                                   # pick up the new settings
+docker compose run --rm build
+```
+
+Then flash as above. Within a few seconds of booting the clock shows the time (2.4 GHz Wi-Fi only).
+The serial log shows `time synced: ...`; Linux: `PORT=/dev/ttyACM0 docker compose run --rm flash`.
+
+The password ends up in plain text in that build, so don't share the image. To switch it off,
+delete `firmware/sdkconfig.dev` and `firmware/sdkconfig` and rebuild. Release builds never
+include it.
+
 More in [docs/development.md](docs/development.md). Releases are signed for Secure Boot:
 [docs/release-signing.md](docs/release-signing.md).
 

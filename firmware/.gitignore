@@ -4,3 +4,5 @@ sdkconfig
 sdkconfig.old
 version.txt
 sdkconfig.secure_version
+sdkconfig.dev
+build-*/

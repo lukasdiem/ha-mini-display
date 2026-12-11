@@ -9,6 +9,13 @@ if(EXISTS ${CMAKE_CURRENT_LIST_DIR}/version.txt)
   file(STRINGS ${CMAKE_CURRENT_LIST_DIR}/version.txt PROJECT_VER LIMIT_COUNT 1)
 endif()
 
+# Optional, git-ignored developer settings (e.g. Wi-Fi for testing the clock):
+# copy sdkconfig.dev.example to sdkconfig.dev. Never used when the caller passes
+# its own SDKCONFIG_DEFAULTS, as the release build does.
+if(NOT DEFINED SDKCONFIG_DEFAULTS AND EXISTS ${CMAKE_CURRENT_LIST_DIR}/sdkconfig.dev)
+  set(SDKCONFIG_DEFAULTS "sdkconfig.defaults;sdkconfig.dev")
+endif()
+
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 idf_build_set_property(CXX_COMPILE_OPTIONS "${HAMD_CXX_STD}" APPEND)
 project(ha-mini-display)

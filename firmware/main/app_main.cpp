@@ -1,6 +1,7 @@
 // Firmware entry point: brings up the board, then hands over to the app manager.
 // Zigbee, settings in NVS, power management and OTA plug in here in later steps.
 
+#include "dev_wifi_time.hpp"
 #include "esp_log.h"
 #include "hamd/app_manager.hpp"
 #include "hamd/apps/registry.hpp"
@@ -43,5 +44,6 @@ extern "C" void app_main() {
     }
 
     hamd::board::setBacklight(static_cast<uint8_t>(g_state.get(hamd::StateKey::Brightness)));
+    hamd::dev::startWifiTime(g_state);  // no-op unless CONFIG_HAMD_DEV_WIFI_TIME
     ESP_LOGI(kTag, "ha-mini-display running");
 }
