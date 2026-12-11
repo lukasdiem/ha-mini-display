@@ -16,6 +16,6 @@ struct HourMinute {
 HourMinute addMinutes(const LocalTime& t, int32_t minutes);
 
 // "21:56", or "9:56 PM" with a 12-hour clock.
-std::array<char, 12> clockText(HourMinute hm, bool hour24);
+std::array<char, 24> clockText(HourMinute hm, bool hour24);
 
 }  // namespace hamd::apps

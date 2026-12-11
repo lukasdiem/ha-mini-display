@@ -17,8 +17,8 @@ HourMinute addMinutes(const LocalTime& t, int32_t minutes) {
     return {.hour = static_cast<int>(total / 60), .minute = static_cast<int>(total % 60)};
 }
 
-std::array<char, 12> clockText(HourMinute hm, bool hour24) {
-    std::array<char, 12> out{};
+std::array<char, 24> clockText(HourMinute hm, bool hour24) {
+    std::array<char, 24> out{};
     const int h = ((hm.hour % 24) + 24) % 24;
     const int m = ((hm.minute % 60) + 60) % 60;
     if (hour24) {

@@ -270,7 +270,7 @@ void AlertApp::refresh() {
     const auto since = clockText(since_, hour24);
     const int32_t watts = state_.get(StateKey::AlertPower);
     if (watts != kIdle && watts >= 0) {
-        std::array<char, 12> w{};
+        std::array<char, 16> w{};
         static_cast<void>(std::snprintf(w.data(), w.size(), "%ld", static_cast<long>(watts)));
         i18n::format(powerText_, i18n::tr(Str::alert_power_since), {{"w", w.data()}, {"t", since.data()}});
     } else {

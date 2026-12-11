@@ -50,7 +50,7 @@ private:
         lv_obj_t* unit = nullptr;
         lv_obj_t* bar = nullptr;
         lv_obj_t* ends = nullptr;
-        std::array<char, 8> numberText{};
+        std::array<char, 24> numberText{};
         std::array<char, 40> endsText{};
     };
 
@@ -88,7 +88,7 @@ private:
     lv_obj_t* doneAt_ = nullptr;
     lv_obj_t* doneHint_ = nullptr;
     lv_obj_t* okLabel_ = nullptr;
-    std::array<char, 12> clockText_{};
+    std::array<char, 24> clockText_{};
     std::array<char, 40> doneAtText_{};
 };
 
