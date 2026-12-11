@@ -5,7 +5,8 @@
 #   make build        firmware (dev config)            -> firmware/build/
 #   make build-release firmware with secure boot config, unsigned (CI signs it)
 #   make sbom         SPDX SBOM of the release build; make sbom-check looks up known CVEs
-#   make flash PORT=/dev/ttyACM0   flash + monitor (Linux; on macOS use a native idf.py)
+#   make flash PORT=/dev/ttyACM0   flash + monitor from Docker (Linux only)
+#   make flash-host PORT=...       flash the last build with esptool on the host (macOS, Windows, Linux)
 #   make size         firmware size report
 #   make sim          render all screens in all languages -> build/screens/index.html
 #   make test         host unit tests (ASan + UBSan)
@@ -28,7 +29,7 @@ CXX_SOURCES = $(shell git ls-files --cached --others --exclude-standard 'firmwar
 	'host/*.[ch]pp')
 TIDY_SOURCES = $(filter %.cpp,$(filter-out firmware/components/board/% firmware/main/%,$(CXX_SOURCES)))
 
-.PHONY: build size build-release sbom sbom-check flash idf-shell host sim test check format format-check tidy cppcheck i18n-check fonts fonts-check clean
+.PHONY: build size build-release sbom sbom-check flash flash-host idf-shell host sim test check format format-check tidy cppcheck i18n-check fonts fonts-check clean
 
 build:
 	$(call idf,idf.py build)
@@ -53,6 +54,12 @@ sbom-check:
 
 flash:
 	$(DOCKER_RUN) -it --device $(PORT) $(IDF_IMAGE) idf.py -p $(PORT) flash monitor
+
+# Docker on macOS/Windows cannot reach USB, so flash from the host with esptool
+# (`python3 -m pip install esptool`). Uses the offsets the build wrote to flash_args.
+flash-host:
+	@test -n "$(PORT)" || { echo "usage: make flash-host PORT=/dev/cu.usbmodem1101 (macOS) | COM5 (Windows) | /dev/ttyACM0 (Linux)"; exit 2; }
+	cd firmware/build && python3 -m esptool --chip esp32c6 -p "$(PORT)" -b 460800 write_flash @flash_args
 
 idf-shell:
 	$(DOCKER_RUN) -it $(IDF_IMAGE) bash

@@ -25,6 +25,51 @@ make test    # unit tests with AddressSanitizer + UBSan
 make check   # everything CI checks except the firmware build
 ```
 
+## Build and first flash
+
+The first flash always goes over USB. A **development build** is safe to flash: it does not
+enable Secure Boot or flash encryption, so nothing on the chip is changed permanently and you
+can reflash as often as you like. (Release images are different; see
+[docs/release-signing.md](docs/release-signing.md) before flashing one.)
+
+**1. Build** (needs only [Docker](https://docs.docker.com/get-docker/)):
+
+```sh
+git clone https://github.com/lukasdiem/ha-mini-display.git
+cd ha-mini-display
+docker compose run --rm build        # or: make build
+```
+
+The first run downloads the ESP-IDF image (a few GB) and the firmware's components.
+The result is in `firmware/build/` (`ha-mini-display.bin`, bootloader, partition table).
+
+**2. Connect the board** with a USB-C data cable. It shows up as a serial port:
+`/dev/ttyACM0` on Linux, `/dev/cu.usbmodem…` on macOS (`ls /dev/cu.usbmodem*`),
+`COM…` on Windows (Device Manager). If no port appears, hold **BOOT**, plug the cable in,
+then release BOOT.
+
+**3. Flash**
+
+- **Linux**, all in Docker, with the serial monitor afterwards (exit with `Ctrl+]`):
+
+  ```sh
+  PORT=/dev/ttyACM0 docker compose run --rm flash    # or: make flash PORT=/dev/ttyACM0
+  ```
+
+- **macOS / Windows**: Docker cannot reach USB devices there, so flash from the host with
+  esptool (Python 3):
+
+  ```sh
+  python3 -m pip install esptool
+  make flash-host PORT=/dev/cu.usbmodem1101
+  # without make:
+  cd firmware/build
+  python3 -m esptool --chip esp32c6 -p /dev/cu.usbmodem1101 -b 460800 write_flash @flash_args
+  ```
+
+After the reset the display shows the clock face. Until Zigbee is in (next step), it has no
+time source, so it shows `--` and "Waiting for time".
+
 More in [docs/development.md](docs/development.md). Releases are signed for Secure Boot:
 [docs/release-signing.md](docs/release-signing.md).
 
