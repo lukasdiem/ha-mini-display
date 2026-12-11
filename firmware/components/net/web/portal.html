@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HA Mini Display</title>
+<style>
+:root{--bg:#0A0E13;--surface:#151B23;--surface2:#1F2731;--line:#2A3441;--text:#EEF2F6;--muted:#9AA7B5;--accent:#2DD4BF;--danger:#F87171;--ok:#34D399}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:420px;margin:0 auto;padding:24px 18px 40px}
+h1{font-size:22px;margin:0 0 4px}
+.sub{color:var(--muted);margin:0 0 24px}
+label,.label{display:block;font-size:13px;font-weight:600;color:var(--muted);margin:20px 0 8px;text-transform:uppercase;letter-spacing:.04em}
+.list{background:var(--surface);border-radius:14px;overflow:hidden}
+.net{display:flex;align-items:center;gap:12px;width:100%;padding:14px 16px;background:none;border:0;border-top:1px solid var(--line);color:var(--text);font:inherit;text-align:left;cursor:pointer}
+.net:first-child{border-top:0}
+.net[aria-pressed=true]{background:var(--surface2);box-shadow:inset 3px 0 var(--accent)}
+.net .name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.net .meta{color:var(--muted);font-size:13px;white-space:nowrap}
+.hint{color:var(--muted);font-size:14px;padding:14px 16px}
+input,select{width:100%;padding:14px 16px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--text);font:inherit}
+input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
+.row{display:flex;align-items:center;gap:8px;margin-top:10px;color:var(--muted);font-size:14px}
+.row input{width:auto}
+button.main{width:100%;margin-top:28px;padding:16px;border:0;border-radius:14px;background:var(--accent);color:#04201C;font:600 17px system-ui,sans-serif;cursor:pointer}
+button.main:disabled{opacity:.5}
+button.link{background:none;border:0;color:var(--accent);font:inherit;padding:10px 0;cursor:pointer}
+#msg{margin-top:20px;padding:14px 16px;border-radius:12px;background:var(--surface)}
+#msg.ok{color:var(--ok)}#msg.err{color:var(--danger)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>HA Mini Display</h1>
+<p class="sub" data-t="sub"></p>
+
+<span class="label" data-t="network"></span>
+<div class="list" id="list"><div class="hint" data-t="searching"></div></div>
+<button class="link" id="rescan" type="button" data-t="rescan"></button>
+<button class="link" id="other" type="button" data-t="other"></button>
+<div id="otherBox" hidden>
+  <label for="ssid" data-t="name"></label>
+  <input id="ssid" maxlength="32" autocomplete="off" autocapitalize="none" spellcheck="false">
+</div>
+
+<div id="passBox">
+  <label for="pass" data-t="password"></label>
+  <input id="pass" type="password" maxlength="64" autocomplete="off" autocapitalize="none" spellcheck="false">
+  <div class="row"><input id="show" type="checkbox"><label for="show" style="margin:0;text-transform:none;letter-spacing:0;font-weight:400" data-t="show"></label></div>
+</div>
+
+<label for="tz" data-t="tz"></label>
+<select id="tz"></select>
+
+<button class="main" id="save" type="button" data-t="save" disabled></button>
+<div id="msg" hidden role="status"></div>
+</main>
+<script>
+"use strict";
+var T={
+en:{sub:"Connect the display to your Wi-Fi.",network:"Network",searching:"Searching for networks…",none:"No networks found.",rescan:"Search again",other:"Other network…",name:"Network name",password:"Password",show:"Show password",tz:"Time zone",save:"Connect",connecting:"Connecting… watch the display.",joined:"Connected and saved. The hotspot closes now; you can close this page.",password_err:"The network did not accept the password.",not_found_err:"Network not found. Is it 2.4 GHz and in range?",timeout_err:"No answer from the network. Try again.",other_err:"Could not connect. Try again.",bad:"Please check the name and password (8 to 63 characters).",lost:"Lost the connection to the display. Check its screen."},
+de:{sub:"Verbinde das Display mit deinem WLAN.",network:"Netzwerk",searching:"Suche Netzwerke…",none:"Keine Netzwerke gefunden.",rescan:"Erneut suchen",other:"Anderes Netzwerk…",name:"Netzwerkname",password:"Passwort",show:"Passwort anzeigen",tz:"Zeitzone",save:"Verbinden",connecting:"Verbinde… siehe Display.",joined:"Verbunden und gespeichert. Der Hotspot schließt jetzt; du kannst die Seite schließen.",password_err:"Das Netzwerk hat das Passwort nicht angenommen.",not_found_err:"Netzwerk nicht gefunden. Ist es 2,4 GHz und in Reichweite?",timeout_err:"Keine Antwort vom Netzwerk. Bitte erneut versuchen.",other_err:"Verbindung fehlgeschlagen. Bitte erneut versuchen.",bad:"Bitte Name und Passwort prüfen (8 bis 63 Zeichen).",lost:"Verbindung zum Display verloren. Siehe Display."}
+};
+var L=(navigator.language||"en").slice(0,2).toLowerCase();
+var S=T[L]||T.en;
+document.documentElement.lang=T[L]?L:"en";
+function $(id){return document.getElementById(id)}
+document.querySelectorAll("[data-t]").forEach(function(e){e.textContent=S[e.dataset.t]});
+
+// IANA name -> POSIX TZ, for the zones people are most likely in.
+var CET="CET-1CEST,M3.5.0,M10.5.0/3",EET="EET-2EEST,M3.5.0/3,M10.5.0/4",US=",M3.2.0,M11.1.0";
+var ZONES={
+"Europe/Vienna":CET,"Europe/Berlin":CET,"Europe/Zurich":CET,"Europe/Amsterdam":CET,"Europe/Brussels":CET,"Europe/Copenhagen":CET,"Europe/Luxembourg":CET,"Europe/Madrid":CET,"Europe/Oslo":CET,"Europe/Paris":CET,"Europe/Prague":CET,"Europe/Rome":CET,"Europe/Stockholm":CET,"Europe/Warsaw":CET,"Europe/Budapest":CET,"Europe/Ljubljana":CET,"Europe/Zagreb":CET,"Europe/Bratislava":CET,
+"Europe/London":"GMT0BST,M3.5.0/1,M10.5.0","Europe/Dublin":"IST-1GMT0,M10.5.0,M3.5.0/1","Europe/Lisbon":"WET0WEST,M3.5.0/1,M10.5.0",
+"Europe/Athens":EET,"Europe/Bucharest":EET,"Europe/Helsinki":EET,"Europe/Kyiv":EET,"Europe/Riga":EET,"Europe/Sofia":EET,"Europe/Tallinn":EET,"Europe/Vilnius":EET,
+"Europe/Istanbul":"<+03>-3","Europe/Moscow":"MSK-3",
+"America/New_York":"EST5EDT"+US,"America/Toronto":"EST5EDT"+US,"America/Chicago":"CST6CDT"+US,"America/Denver":"MST7MDT"+US,"America/Phoenix":"MST7","America/Los_Angeles":"PST8PDT"+US,"America/Vancouver":"PST8PDT"+US,"America/Anchorage":"AKST9AKDT"+US,"Pacific/Honolulu":"HST10","America/Mexico_City":"CST6","America/Sao_Paulo":"<-03>3",
+"Asia/Dubai":"<+04>-4","Asia/Kolkata":"IST-5:30","Asia/Singapore":"<+08>-8","Asia/Hong_Kong":"HKT-8","Asia/Shanghai":"CST-8","Asia/Seoul":"KST-9","Asia/Tokyo":"JST-9",
+"Australia/Perth":"AWST-8","Australia/Adelaide":"ACST-9:30ACDT,M10.1.0,M4.1.0/3","Australia/Brisbane":"AEST-10","Australia/Sydney":"AEST-10AEDT,M10.1.0,M4.1.0/3","Australia/Melbourne":"AEST-10AEDT,M10.1.0,M4.1.0/3","Pacific/Auckland":"NZST-12NZDT,M9.5.0,M4.1.0/3",
+"UTC":"UTC0"};
+(function(){
+  var here="";try{here=Intl.DateTimeFormat().resolvedOptions().timeZone||""}catch(e){}
+  var names=Object.keys(ZONES).sort(),sel=$("tz");
+  if(here&&!ZONES[here]){
+    // Unknown zone: fixed offset from the browser, without daylight saving.
+    var m=-new Date().getTimezoneOffset(),a=Math.abs(m),hh=Math.floor(a/60),mm=a%60;
+    var off=(m>=0?"+":"-")+String(hh).padStart(2,"0")+(mm?String(mm).padStart(2,"0"):"");
+    ZONES[here]="<"+off+">"+(m>0?"-":"")+hh+(mm?":"+mm:"");names.unshift(here);
+  }
+  names.forEach(function(n){var o=document.createElement("option");o.value=ZONES[n];o.textContent=n.replace(/_/g," ");if(n===(here||"Europe/Vienna"))o.selected=true;sel.appendChild(o)});
+})();
+
+var chosen=null,secure=true;
+function bars(r){return r>-55?"▂▄▆█":r>-67?"▂▄▆":r>-78?"▂▄":"▂"}
+function pick(btn,ssid,sec){
+  document.querySelectorAll(".net").forEach(function(b){b.setAttribute("aria-pressed","false")});
+  btn.setAttribute("aria-pressed","true");chosen=ssid;secure=sec;
+  $("otherBox").hidden=true;$("passBox").hidden=!sec;$("save").disabled=false;
+  if(sec)$("pass").focus();
+}
+function scan(){
+  var list=$("list");list.innerHTML="";var h=document.createElement("div");h.className="hint";h.textContent=S.searching;list.appendChild(h);
+  fetch("/scan").then(function(r){return r.json()}).then(function(d){
+    list.innerHTML="";
+    if(!d.networks||!d.networks.length){h.textContent=S.none;list.appendChild(h);return}
+    d.networks.forEach(function(n){
+      var b=document.createElement("button");b.type="button";b.className="net";b.setAttribute("aria-pressed","false");
+      var name=document.createElement("span");name.className="name";name.textContent=n.ssid;
+      var meta=document.createElement("span");meta.className="meta";meta.textContent=(n.secure?"🔒 ":"")+bars(n.rssi);
+      b.appendChild(name);b.appendChild(meta);
+      b.onclick=function(){pick(b,n.ssid,n.secure)};
+      list.appendChild(b);
+    });
+  }).catch(function(){h.textContent=S.none});
+}
+$("rescan").onclick=scan;
+$("other").onclick=function(){
+  document.querySelectorAll(".net").forEach(function(b){b.setAttribute("aria-pressed","false")});
+  chosen=null;secure=true;$("otherBox").hidden=false;$("passBox").hidden=false;$("save").disabled=false;$("ssid").focus();
+};
+$("show").onchange=function(){$("pass").type=this.checked?"text":"password"};
+
+function say(text,cls){var m=$("msg");m.hidden=false;m.className=cls||"";m.textContent=text}
+var lost=0;
+function poll(){
+  fetch("/status").then(function(r){return r.json()}).then(function(s){
+    lost=0;
+    if(s.state==="joining"){setTimeout(poll,1000);return}
+    if(s.state==="joined"){say(S.joined,"ok");return}
+    if(s.state==="failed"){say(S[(s.error||"other")+"_err"]||S.other_err,"err");$("save").disabled=false;return}
+    $("save").disabled=false;
+  }).catch(function(){
+    // The hotspot may switch channel to follow your network; keep trying a little.
+    if(++lost<8)setTimeout(poll,1500);else say(S.lost,"err");
+  });
+}
+$("save").onclick=function(){
+  var ssid=chosen!==null?chosen:$("ssid").value,pass=secure?$("pass").value:"";
+  var bytes=new TextEncoder().encode(ssid).length;
+  if(!bytes||bytes>32||(pass&&(pass.length<8||pass.length>64))){say(S.bad,"err");return}
+  $("save").disabled=true;say(S.connecting);
+  var body=new URLSearchParams({ssid:ssid,pass:pass,tz:$("tz").value});
+  fetch("/connect",{method:"POST",body:body}).then(function(r){
+    if(r.status===202)setTimeout(poll,1500);else{say(S.bad,"err");$("save").disabled=false}
+  }).catch(function(){setTimeout(poll,1500)});
+};
+scan();
+</script>
+</body>
+</html>

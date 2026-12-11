@@ -20,6 +20,8 @@ enum class StateKey : uint8_t {
     AlertKind,        // AlertKind enum
     WasherRemaining,  // minutes, kIdle when off
     DryerRemaining,   // minutes, kIdle when off
+    WifiStatus,       // WifiStatus enum (wifi_control.hpp)
+    WifiSetup,        // WifiSetup enum (wifi_control.hpp)
     Count
 };
 

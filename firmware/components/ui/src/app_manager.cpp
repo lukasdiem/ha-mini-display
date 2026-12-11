@@ -251,7 +251,7 @@ void AppManager::updateDots(Slot& slot, int shownIndex) const {
     std::size_t visible = 0;
     for (std::size_t i = 0; i < count_; ++i) {
         lv_obj_t* dot = slot.dot[i];
-        if (wants[i] == Priority::None) {
+        if (wants[i] == Priority::None || !slots_[i].app->isPage()) {
             lv_obj_add_flag(dot, LV_OBJ_FLAG_HIDDEN);
             continue;
         }
@@ -264,7 +264,7 @@ void AppManager::updateDots(Slot& slot, int shownIndex) const {
     for (std::size_t i = count_; i < kMaxApps; ++i) {
         lv_obj_add_flag(slot.dot[i], LV_OBJ_FLAG_HIDDEN);
     }
-    if (visible < 2) {
+    if (visible < 2 || !slot.app->isPage()) {
         lv_obj_add_flag(slot.dots, LV_OBJ_FLAG_HIDDEN);
     } else {
         lv_obj_remove_flag(slot.dots, LV_OBJ_FLAG_HIDDEN);

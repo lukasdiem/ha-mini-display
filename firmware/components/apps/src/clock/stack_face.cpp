@@ -15,6 +15,7 @@ namespace {
 constexpr int32_t kHoursY = 19;
 constexpr int32_t kMinutesY = 115;
 constexpr int32_t kDateY = 234;
+constexpr int32_t kHintY = 258;
 constexpr int32_t kDigitTracking = -5;
 }  // namespace
 
@@ -30,6 +31,9 @@ void StackFace::build(lv_obj_t* parent) {
 
     date_ = ui::label(parent, {.font = f.body, .color = theme::rgb::kMuted, .width = textWidth, .maxLines = 1});
     lv_obj_align(date_, LV_ALIGN_TOP_MID, 0, kDateY);
+
+    hint_ = ui::label(parent, {.font = f.status, .color = theme::rgb::kAccent, .width = textWidth, .maxLines = 2});
+    lv_obj_align(hint_, LV_ALIGN_TOP_MID, 0, kHintY);
 }
 
 void StackFace::update(const ClockView& view) {
@@ -39,6 +43,7 @@ void StackFace::update(const ClockView& view) {
         lv_label_set_text_static(hours_, hoursText_);
         lv_label_set_text_static(minutes_, minutesText_);
         lv_label_set_text_static(date_, i18n::tr(i18n::Str::clock_waiting));
+        lv_label_set_text_static(hint_, view.setupHint ? i18n::tr(i18n::Str::clock_setup_hint) : "");
         return;
     }
 
@@ -59,6 +64,7 @@ void StackFace::update(const ClockView& view) {
     lv_label_set_text_static(hours_, hoursText_);
     lv_label_set_text_static(minutes_, minutesText_);
     lv_label_set_text_static(date_, dateText_);
+    lv_label_set_text_static(hint_, "");
 }
 
 }  // namespace hamd::apps

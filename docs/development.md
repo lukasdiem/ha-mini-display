@@ -32,6 +32,13 @@ and GitHub Actions.
 simulator and tests too. Each component's `CMakeLists.txt` has an ESP-IDF branch and a
 plain CMake branch. Board specifics live only in `components/board`.
 
+`net` holds Wi-Fi. Its text and DNS handling (`portal_codec`, `dns_reply`) is pure C++ and
+unit tested on the host, including a random-input test under AddressSanitizer. `wifi.cpp`
+and `portal_server.cpp` use ESP-IDF and only compile in the firmware build. The UI reaches
+Wi-Fi only through the `hamd::WifiControl` interface in `core`, and the simulator uses a
+stand-in for it. The setup page is one self-contained file, `net/web/portal.html`, embedded
+into the firmware. Its English and German texts live in that file.
+
 C++20, no exceptions, no RTTI, no heap after startup where avoidable. Apps get data only
 from `StateStore`; they never see Zigbee. LVGL is used through its C API, with small
 helpers in `ui/` (`ui::label`, `theme::`).

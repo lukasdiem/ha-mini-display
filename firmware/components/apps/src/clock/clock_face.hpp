@@ -9,6 +9,7 @@ struct ClockView {
     LocalTime time;
     bool valid = false;  // false until the time was synced
     bool hour24 = true;
+    bool setupHint = false;  // no Wi-Fi saved yet: say how to set it up
 };
 
 // One clock design. Faces live under apps/src/clock/ (stack_face.cpp, ...).
