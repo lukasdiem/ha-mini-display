@@ -9,8 +9,8 @@ A small Home Assistant display on the Waveshare ESP32-C6-Touch-LCD-1.47 (172x320
 talking to Home Assistant over Zigbee. It shows a clock, and takes over the screen for
 alerts (e.g. "range hood on, don't light the fireplace") and laundry timers.
 
-Status: early. The firmware scaffold, simulator and CI are in place; Zigbee, settings,
-power management and OTA follow step by step. Documentation: **[lukasdiem.github.io/ha-mini-display](https://lukasdiem.github.io/ha-mini-display/)**
+Status: early. Clock, alert and laundry apps, Wi-Fi setup and the Zigbee link to ZHA
+(with a quirk in `ha/zha_quirks/`) are in place; settings and OTA follow step by step. Documentation: **[lukasdiem.github.io/ha-mini-display](https://lukasdiem.github.io/ha-mini-display/)**
 (design: [docs/design.md](docs/design.md)).
 
 ## Quick start
@@ -84,8 +84,9 @@ After the reset the display shows the clock face. Until it knows the time it sho
 
 ### Connect it to Wi-Fi
 
-The display gets the time from the internet over Wi-Fi (Zigbee comes next and will add Home
-Assistant as a time source). To set up Wi-Fi:
+Once paired with ZHA (see [Set up with Home Assistant](docs/setup.md)), the display takes its
+time from the Zigbee coordinator and switches Wi-Fi off. Without Zigbee it gets the time from
+the internet over Wi-Fi instead. To set up Wi-Fi:
 
 1. **Long-press** the screen. It shows a QR code and a hotspot name like `HA-Display-7F3A`.
 2. Scan the QR code with your phone camera, or join that hotspot with the password shown.

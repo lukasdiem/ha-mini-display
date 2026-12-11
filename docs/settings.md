@@ -4,7 +4,7 @@ Every setting can be changed in two places:
 
 - **On the display:** long-press anywhere to open Settings.
 - **In Home Assistant:** each setting is an entity on the display's device page, so you can
-  also change it from automations. Changes arrive on the display's next Zigbee poll.
+  also change it from automations. Changes reach the display within a second.
 
 <div class="screens" markdown>
 <figure markdown>![Settings](assets/screens/SettingsMenu.png)<figcaption>Settings menu</figcaption></figure>

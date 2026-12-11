@@ -25,8 +25,6 @@ namespace {
 constexpr const char* kTag = "wifi";
 constexpr const char* kNvsNamespace = "wifi";
 constexpr const char* kNtpServer = "pool.ntp.org";
-// Used until a time zone is picked on the setup page.
-constexpr const char* kDefaultTimeZone = "CET-1CEST,M3.5.0,M10.5.0/3";
 
 constexpr int64_t kSecondUs = 1000 * 1000;
 constexpr int64_t kSetupOpenUs = 5 * 60 * kSecondUs;  // hotspot closes by itself
@@ -37,7 +35,15 @@ constexpr int64_t kRetryMaxUs = 5 * 60 * kSecondUs;
 constexpr int kJoinAttempts = 3;
 constexpr uint8_t kHotspotClients = 2;
 
-enum Command : int32_t { kCmdOpenSetup, kCmdCloseSetup, kCmdJoin, kCmdReconnect, kCmdJoinTimeout };
+enum Command : int32_t {
+    kCmdOpenSetup,
+    kCmdCloseSetup,
+    kCmdJoin,
+    kCmdReconnect,
+    kCmdJoinTimeout,
+    kCmdSuspend,
+    kCmdResume
+};
 enum Timer : std::size_t { kTimerSetup, kTimerJoin, kTimerRetry };
 constexpr std::array<Command, 3> kTimerCommand{kCmdCloseSetup, kCmdJoinTimeout, kCmdReconnect};
 
@@ -128,7 +134,9 @@ esp_err_t Wifi::start() {
     }
 
     haveSaved_ = load();
-    applyTimeZone(haveSaved_ && saved_.tz[0] != '\0' ? saved_.tz.data() : kDefaultTimeZone);
+    if (haveSaved_ && saved_.tz[0] != '\0') {
+        applyTimeZone(saved_.tz.data());  // otherwise Zigbee provides the offset
+    }
     if (haveSaved_) {
         ESP_LOGI(kTag, "saved network \"%s\"", saved_.ssid.data());
         state_.set(StateKey::WifiStatus, static_cast<int32_t>(WifiStatus::Connecting));
@@ -144,6 +152,14 @@ esp_err_t Wifi::start() {
 }
 
 // ---- WifiControl (UI task): hand over to the event task
+
+void Wifi::suspend() {
+    post(kCmdSuspend);
+}
+
+void Wifi::resume() {
+    post(kCmdResume);
+}
 
 void Wifi::openSetup() {
     post(kCmdOpenSetup);
@@ -213,6 +229,12 @@ void Wifi::handleCommand(int32_t id, void* data) {
                 esp_wifi_connect();
             }
             break;
+        case kCmdSuspend:
+            doSuspend();
+            break;
+        case kCmdResume:
+            doResume();
+            break;
         case kCmdJoinTimeout:
             if (setupState() == WifiSetup::Joining) {
                 failJoin(JoinError::Timeout);
@@ -220,6 +242,39 @@ void Wifi::handleCommand(int32_t id, void* data) {
             break;
         default:
             break;
+    }
+}
+
+void Wifi::doSuspend() {
+    if (suspended_) {
+        return;
+    }
+    suspended_ = true;
+    esp_timer_stop(timers_[kTimerRetry]);
+    if (haveSaved_) {
+        state_.set(StateKey::WifiStatus, static_cast<int32_t>(WifiStatus::Standby));
+    }
+    if (!setupOpen_ && running_) {
+        esp_wifi_disconnect();
+        ESP_ERROR_CHECK_WITHOUT_ABORT(esp_wifi_stop());
+        running_ = false;
+        ESP_LOGI(kTag, "standby: Zigbee provides the time");
+    }
+}
+
+void Wifi::doResume() {
+    if (!suspended_) {
+        return;
+    }
+    suspended_ = false;
+    if (haveSaved_ && !running_) {
+        ESP_LOGI(kTag, "back on: no time over Zigbee");
+        state_.set(StateKey::WifiStatus, static_cast<int32_t>(WifiStatus::Connecting));
+        retries_ = 0;
+        useNetwork(saved_);
+        ESP_ERROR_CHECK_WITHOUT_ABORT(esp_wifi_set_mode(WIFI_MODE_STA));
+        ESP_ERROR_CHECK_WITHOUT_ABORT(esp_wifi_start());
+        running_ = true;
     }
 }
 
@@ -283,11 +338,14 @@ void Wifi::doCloseSetup() {
         esp_wifi_disconnect();
         esp_wifi_connect();
     }
-    if (haveSaved_) {
+    if (haveSaved_ && !suspended_) {
         ESP_ERROR_CHECK_WITHOUT_ABORT(esp_wifi_set_mode(WIFI_MODE_STA));
     } else {
         ESP_ERROR_CHECK_WITHOUT_ABORT(esp_wifi_stop());
         running_ = false;
+        if (haveSaved_) {
+            state_.set(StateKey::WifiStatus, static_cast<int32_t>(WifiStatus::Standby));
+        }
     }
     {
         const std::lock_guard<std::mutex> lock(infoMutex_);
@@ -330,7 +388,9 @@ void Wifi::onConnected() {
         saved_ = pending_;
         haveSaved_ = true;
         save();
-        applyTimeZone(saved_.tz[0] != '\0' ? saved_.tz.data() : kDefaultTimeZone);
+        if (saved_.tz[0] != '\0') {
+            applyTimeZone(saved_.tz.data());
+        }
         setSetup(WifiSetup::Joined);
         // Close the hotspot after a moment, so the phone and screen can say so.
         esp_timer_stop(timers_[kTimerSetup]);
@@ -352,7 +412,7 @@ void Wifi::onDisconnected(uint8_t reason) {
         }
         return;
     }
-    if (haveSaved_) {
+    if (haveSaved_ && !suspended_) {
         ESP_LOGI(kTag, "disconnected (reason %u)", reason);
         state_.set(StateKey::WifiStatus, static_cast<int32_t>(WifiStatus::Offline));
         scheduleReconnect();

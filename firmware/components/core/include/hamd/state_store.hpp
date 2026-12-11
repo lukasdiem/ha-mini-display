@@ -24,6 +24,7 @@ enum class StateKey : uint8_t {
     WifiSetup,        // WifiSetup enum (wifi_control.hpp)
     AlertPower,       // watts reported with the alert, kIdle when unknown
     AlertSnoozed,     // 0/1: alert hidden for a while (set by the alert app)
+    ZigbeeStatus,     // ZigbeeStatus enum (zigbee_status.hpp)
     Count
 };
 

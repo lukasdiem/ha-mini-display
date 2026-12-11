@@ -18,6 +18,7 @@ constexpr std::array<int32_t, kStateKeyCount> kDefaults = {
     0,      // WifiSetup: Off
     kIdle,  // AlertPower: unknown
     0,      // AlertSnoozed
+    0,      // ZigbeeStatus: Starting
 };
 }  // namespace
 
