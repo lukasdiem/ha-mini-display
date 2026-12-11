@@ -13,6 +13,7 @@ _meta:
 
 app:
   clock: Clock
+  laundry: Laundry
 
 clock:
   # Sunday first, as in struct tm.
@@ -42,3 +43,35 @@ wifi:
   connected: Connected
   saved: Wi-Fi saved
   failed: Did not work. Try again on your phone.
+
+alert:
+  header: ALERT
+  hide: Hide for 5 min
+  # {w} watts, {t} time the alert started
+  power_since: "{w} W · since {t}"
+  since: "since {t}"
+  hood:
+    title: Don't light the fireplace
+    detail: Range hood is on
+    banner: Range hood on
+    cleared: Range hood off
+    cleared_detail: Fireplace is OK
+  generic:
+    title: Check Home Assistant
+    detail: Sent by an automation
+    banner: Alert
+    cleared: Alert cleared
+    cleared_detail: All clear
+
+laundry:
+  washer: Washer
+  dryer: Dryer
+  min: min
+  hours: h
+  # {t} end time
+  ends: "Ends {t}"
+  washer_done: Washer done
+  dryer_done: Dryer done
+  finished_at: "Finished at {t}"
+  unload: Tap OK once unloaded
+  ok: OK

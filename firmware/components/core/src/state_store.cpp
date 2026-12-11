@@ -16,6 +16,8 @@ constexpr std::array<int32_t, kStateKeyCount> kDefaults = {
     kIdle,  // DryerRemaining
     1,      // WifiStatus: Connecting until the saved settings are read
     0,      // WifiSetup: Off
+    kIdle,  // AlertPower: unknown
+    0,      // AlertSnoozed
 };
 }  // namespace
 

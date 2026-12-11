@@ -34,4 +34,7 @@ struct Scenario {
 
 std::span<const Scenario> scenarios();
 
+// Every state value back to what the scenarios start from.
+void reset(StateStore& state);
+
 }  // namespace hamd::sim

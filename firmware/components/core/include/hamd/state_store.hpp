@@ -17,11 +17,13 @@ enum class StateKey : uint8_t {
     DefaultApp,       // index into the app registry
     Brightness,       // backlight percent 0..100
     AlertActive,      // 0/1
-    AlertKind,        // AlertKind enum
+    AlertKind,        // AlertKind enum (alerts.hpp)
     WasherRemaining,  // minutes, kIdle when off
     DryerRemaining,   // minutes, kIdle when off
     WifiStatus,       // WifiStatus enum (wifi_control.hpp)
     WifiSetup,        // WifiSetup enum (wifi_control.hpp)
+    AlertPower,       // watts reported with the alert, kIdle when unknown
+    AlertSnoozed,     // 0/1: alert hidden for a while (set by the alert app)
     Count
 };
 

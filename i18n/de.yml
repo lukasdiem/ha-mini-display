@@ -7,6 +7,7 @@ _meta:
 
 app:
   clock: Uhr
+  laundry: Wäsche
 
 clock:
   weekday_short: [So., Mo., Di., Mi., Do., Fr., Sa.]
@@ -33,3 +34,33 @@ wifi:
   connected: Verbunden
   saved: WLAN gespeichert
   failed: Fehler. Am Handy erneut versuchen.
+
+alert:
+  header: ACHTUNG
+  hide: 5 Min. ausblenden
+  power_since: "{w} W · seit {t}"
+  since: "seit {t}"
+  hood:
+    title: Kamin nicht anzünden
+    detail: Dunstabzug läuft
+    banner: Dunstabzug an
+    cleared: Dunstabzug aus
+    cleared_detail: Kamin ist okay
+  generic:
+    title: Bitte HA prüfen
+    detail: Von einer Automation
+    banner: Hinweis
+    cleared: Hinweis beendet
+    cleared_detail: Alles in Ordnung
+
+laundry:
+  washer: Waschmaschine
+  dryer: Trockner
+  min: Min.
+  hours: Std.
+  ends: "Fertig {t}"
+  washer_done: Wäsche fertig
+  dryer_done: Trockner fertig
+  finished_at: "Fertig um {t}"
+  unload: Nach dem Ausräumen OK tippen
+  ok: OK

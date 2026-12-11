@@ -37,6 +37,20 @@ public:
     // false for full-screen tasks such as Wi-Fi setup: no page dots on its
     // screen, and it gets no dot on the others.
     [[nodiscard]] virtual bool isPage() const { return true; }
+
+protected:
+    // Call after a UI action changed what wantsFocus() returns (e.g. a button
+    // that dismisses the app); state changes are picked up without it.
+    void requestFocusCheck() const {
+        if (focusCheck_ != nullptr) {
+            focusCheck_(focusCheckCtx_);
+        }
+    }
+
+private:
+    friend class AppManager;
+    void (*focusCheck_)(void* ctx) = nullptr;
+    void* focusCheckCtx_ = nullptr;
 };
 
 }  // namespace hamd

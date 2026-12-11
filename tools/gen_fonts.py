@@ -40,6 +40,8 @@ FONTS = [
     ("inter_13_medium", "extras/ttf/Inter-Medium.ttf", 13, "text"),
     ("inter_15_bold", "extras/ttf/Inter-Bold.ttf", 15, "text"),
     ("inter_17_semibold", "extras/ttf/Inter-SemiBold.ttf", 17, "text"),
+    ("inter_22_bold", "extras/ttf/Inter-Bold.ttf", 22, "text"),
+    ("inter_display_40_bold", "extras/ttf/InterDisplay-Bold.ttf", 40, "digits"),
     ("inter_display_104_bold", "extras/ttf/InterDisplay-Bold.ttf", 104, "digits"),
     ("inter_display_104_light", "extras/ttf/InterDisplay-Light.ttf", 104, "digits"),
 ]

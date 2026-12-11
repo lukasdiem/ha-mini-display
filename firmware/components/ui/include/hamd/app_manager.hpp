@@ -73,6 +73,7 @@ private:
     static void onEvent(lv_event_t* e);
 
     void onState(StateKey key);
+    void reevaluate();  // pick the app to show from every app's wantsFocus()
     void collectWants(std::array<Priority, kMaxApps>& wants) const;
     void showIndex(int index, int dir, bool animate);
     void updateDots(Slot& slot, int shownIndex) const;
