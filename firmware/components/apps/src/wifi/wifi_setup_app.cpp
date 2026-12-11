@@ -1,5 +1,6 @@
 #include "wifi/wifi_setup_app.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cstdio>
 #include <cstring>
@@ -197,8 +198,9 @@ void WifiSetupApp::refresh() {
 }
 
 void WifiSetupApp::updateCountdown() {
-    const uint32_t left = wifi_.setupInfo().secondsLeft;
-    std::array<char, 8> t{};
+    constexpr uint32_t kMaxShown = (99 * 60) + 59;
+    const uint32_t left = std::min(wifi_.setupInfo().secondsLeft, kMaxShown);
+    std::array<char, 16> t{};
     static_cast<void>(std::snprintf(t.data(), t.size(), "%u:%02u", static_cast<unsigned>(left / 60U),
                                     static_cast<unsigned>(left % 60U)));
     i18n::format(footerText_, i18n::tr(i18n::Str::wifi_closes_in), {{"t", t.data()}});
