@@ -1,0 +1,31 @@
+# English: the base language. Every key used by the firmware must exist here;
+# other languages fall back to it for missing keys.
+#
+# Values are strings, lists (same length in every language) or plural maps
+# ({one, other}). Placeholders in braces, e.g. {n}, are filled in by the code.
+# Keep text short: the screen is 172 px wide. CI renders every screen in every
+# language and fails when a label does not fit.
+_meta:
+  code: en
+  name: English
+  complete: true      # CI fails if a key is missing in a complete language
+  hour24: true        # default time format for this language
+
+app:
+  clock: Clock
+
+clock:
+  # Sunday first, as in struct tm.
+  weekday_short: [Sun, Mon, Tue, Wed, Thu, Fri, Sat]
+  weekday_long: [Sunday, Monday, Tuesday, Wednesday, Thursday, Friday, Saturday]
+  month_short: [Jan, Feb, Mar, Apr, May, Jun, Jul, Aug, Sep, Oct, Nov, Dec]
+  month_long: [January, February, March, April, May, June, July, August, September, October, November, December]
+  # {wd} weekday, {d} day of month, {mon} month name
+  date_short: "{wd}, {d} {mon}"
+  date_long: "{d} {mon}"
+  waiting: Waiting for time
+
+unit:
+  minutes_left:
+    one: "{n} min left"
+    other: "{n} min left"

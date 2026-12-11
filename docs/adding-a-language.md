@@ -3,36 +3,45 @@
 The display ships in English and German. **A new language is one YAML file.** Everything else,
 from the settings list to the font, is generated at build time.
 
-!!! note
-    The translation files land with the firmware. Paths below follow the
-    [software design](design.md#33-translations-i18n).
-
 ## Steps
 
 1. Copy `i18n/en.yml` to `i18n/<code>.yml`, using the two-letter language code
    (for example `fr.yml` for French).
-2. Translate the values. Keep the keys as they are.
+2. Set the `_meta` block: `code`, `name` (in that language) and `hour24` (default time format).
+   Leave `complete: false` until every key is translated. Missing keys fall back to English,
+   so a partial translation can be merged and improved later.
+3. Translate the values and keep the keys as they are. Values are text, lists (weekday and
+   month names, same length as in English) or plural forms:
 
     ```yaml
-    fr:
-      alert.hood.title: "N'allumez pas la cheminée"
-      laundry.min_left:
+    _meta:
+      code: fr
+      name: Français
+      complete: false
+      hour24: true
+
+    clock:
+      date_short: "{wd} {d} {mon}"
+      waiting: En attente de l'heure
+
+    unit:
+      minutes_left:
         one: "{n} minute restante"
         other: "{n} minutes restantes"
     ```
 
-    Plural forms (`one`, `other`, and others your language needs) are handled by
-    [lv_i18n](https://github.com/lvgl/lv_i18n).
+    Words in braces, like `{n}`, are filled in by the firmware. Keep them.
 
-3. Leave `complete: false` in the file header until every key is translated. Missing keys
-   fall back to English, so a partial translation can be merged and improved later.
-4. Open a pull request. CI then:
-    - compiles the string tables,
+4. If the code is not yet in `CODES` in `tools/i18n_gen.py`, append it at the end (never
+   reorder, the number is stored on devices) and add its plural rule to `PLURAL_ONE`.
+5. If the language uses letters the fonts lack, run `make fonts` (`make fonts-check` tells you).
+6. Run `make sim` and look at `build/screens/index.html`, then open a pull request. CI:
+    - compiles the string tables (`tools/i18n_gen.py`),
     - adds the language to the on-device list and the Home Assistant select,
-    - adds any new letters (é, ł, ...) to the generated fonts,
+    - checks the fonts contain every letter you used,
     - renders every screen in your language and **fails if any text overflows**, with
       screenshots attached so you can check the layout,
-    - reports how many keys are translated.
+    - reports how many keys are translated, and fails only for languages marked `complete: true`.
 
 ## Writing for a 172 px wide screen
 

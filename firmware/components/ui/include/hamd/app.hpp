@@ -1,0 +1,39 @@
+#pragma once
+
+#include <cstdint>
+#include <string_view>
+
+#include "hamd/state_store.hpp"
+#include "lvgl.h"
+
+namespace hamd {
+
+// What an app wants right now. The app manager shows the highest one.
+enum class Priority : uint8_t {
+    None,   // nothing to show; skipped when swiping
+    Idle,   // can be shown (e.g. the clock)
+    Info,   // has something worth seeing (e.g. laundry running); shown on wake or swipe
+    Alert,  // takes over the screen immediately (e.g. range hood on)
+};
+
+// One full-screen app. Apps are static objects; they never allocate after
+// build() and never talk to Zigbee: everything arrives through StateStore.
+class App {
+public:
+    App() = default;
+    virtual ~App() = default;
+    App(const App&) = delete;
+    App& operator=(const App&) = delete;
+    App(App&&) = delete;
+    App& operator=(App&&) = delete;
+
+    [[nodiscard]] virtual std::string_view id() const = 0;  // "clock", "alert", ...
+    virtual void build(lv_obj_t* screen) = 0;               // create widgets once
+    virtual void onShow() {}                                // start timers, refresh
+    virtual void onHide() {}                                // stop timers
+    virtual void onState(StateKey /*key*/) {}               // a value changed
+    virtual void onLanguageChanged() {}                     // re-set every translated text
+    [[nodiscard]] virtual Priority wantsFocus() const = 0;  // asked after every change
+};
+
+}  // namespace hamd

@@ -1,0 +1,23 @@
+# Deutsch. Keys mirror en.yml; see the notes there.
+_meta:
+  code: de
+  name: Deutsch
+  complete: true
+  hour24: true
+
+app:
+  clock: Uhr
+
+clock:
+  weekday_short: [So., Mo., Di., Mi., Do., Fr., Sa.]
+  weekday_long: [Sonntag, Montag, Dienstag, Mittwoch, Donnerstag, Freitag, Samstag]
+  month_short: [Jan., Feb., März, Apr., Mai, Juni, Juli, Aug., Sep., Okt., Nov., Dez.]
+  month_long: [Januar, Februar, März, April, Mai, Juni, Juli, August, September, Oktober, November, Dezember]
+  date_short: "{wd}, {d}. {mon}"
+  date_long: "{d}. {mon}"
+  waiting: Warte auf Uhrzeit
+
+unit:
+  minutes_left:
+    one: "Noch {n} Min."
+    other: "Noch {n} Min."

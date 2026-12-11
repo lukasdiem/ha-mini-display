@@ -1,0 +1,115 @@
+# Every push to main and every pull request: build, test, lint, screenshots.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions: {}
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  host:
+    name: Host tests, screenshots, static analysis
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install tools
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends ninja-build clang-format clang-tidy cppcheck python3-yaml
+
+      - name: Translations complete and fonts cover them
+        run: make i18n-check fonts-check
+
+      - name: Formatting
+        run: make format-check
+
+      - name: Build and unit tests (ASan + UBSan)
+        run: make test
+
+      - name: Render every screen in every language, fail on text that does not fit
+        run: make sim
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: screenshots
+          path: build/screens
+          if-no-files-found: ignore
+
+      - name: clang-tidy
+        run: make tidy
+
+      - name: cppcheck
+        run: make cppcheck
+
+  firmware:
+    name: Firmware build (${{ matrix.config }})
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        config: [dev, release]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build in the pinned ESP-IDF image
+        env:
+          CONFIG: ${{ matrix.config }}
+        run: |
+          if [ "$CONFIG" = release ]; then make build-release; else make build; fi
+
+      - name: Component versions are locked
+        # dependencies.lock is committed; a build must not change it.
+        run: |
+          if ! git ls-files --error-unmatch firmware/dependencies.lock >/dev/null 2>&1; then
+            echo "::error::firmware/dependencies.lock is not committed. Commit this file:"
+            cat firmware/dependencies.lock
+            exit 1
+          fi
+          git diff --exit-code -- firmware/dependencies.lock
+
+      - name: Upload dependencies.lock
+        if: always() && matrix.config == 'dev'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dependencies-lock
+          path: firmware/dependencies.lock
+          if-no-files-found: ignore
+
+      - name: Size report
+        if: matrix.config == 'dev'
+        run: |
+          ls -l firmware/build/ha-mini-display.bin
+          {
+            echo '### Firmware size'
+            echo '```'
+            make --no-print-directory size
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload firmware
+        if: matrix.config == 'dev'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: firmware-dev
+          path: |
+            firmware/build/ha-mini-display.bin
+            firmware/build/bootloader/bootloader.bin
+            firmware/build/partition_table/partition-table.bin
+            firmware/build/flasher_args.json

@@ -24,7 +24,9 @@ nav = [
     { "Updates (OTA)" = "updates.md" },
   ] },
   { "Contributing" = [
+    { "Development" = "development.md" },
     { "Adding a language" = "adding-a-language.md" },
+    { "Release signing" = "release-signing.md" },
     { "Software design" = "design.md" },
     { "Docs site" = "contributing-docs.md" },
   ] },

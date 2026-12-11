@@ -1,0 +1,8 @@
+/build/
+.vscode/*
+!.vscode/extensions.json
+*.pem
+!firmware/keys/signing-public-key.pem
+*.key
+.DS_Store
+/site/

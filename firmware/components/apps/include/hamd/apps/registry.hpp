@@ -1,0 +1,15 @@
+#pragma once
+
+#include "hamd/app_manager.hpp"
+#include "hamd/state_store.hpp"
+
+namespace hamd::apps {
+
+// Order of registration = swipe order and the value of the DefaultApp setting.
+// Append new apps at the end so stored settings keep their meaning.
+enum class AppIndex : uint8_t { Clock = 0 };
+
+// Creates every app (static storage) and adds it to the manager. Call once.
+void registerAll(AppManager& manager, StateStore& state);
+
+}  // namespace hamd::apps

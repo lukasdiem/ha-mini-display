@@ -1,0 +1,5 @@
+# Each component declares the packages it uses in its own idf_component.yml.
+# Resolved versions are locked in firmware/dependencies.lock (committed);
+# bump with `idf.py update-dependencies` in a PR, which CI must build.
+dependencies:
+  idf: ">=5.5.4,<5.6.0"
