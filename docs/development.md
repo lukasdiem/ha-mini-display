@@ -17,7 +17,8 @@ and GitHub Actions.
 |---|---|
 | `make build` | Firmware, development config |
 | `make build-release` | Firmware with Secure Boot v2, flash encryption and anti-rollback (unsigned) |
-| `make flash PORT=/dev/ttyACM0` | Flash and monitor a development board (Linux; on macOS use native `idf.py`) |
+| `make flash PORT=/dev/ttyACM0` | Flash and monitor from Docker (Linux only) |
+| `make flash-host PORT=…` | Flash the last build with esptool on the host (macOS, Windows) |
 | `make sim` | Renders every scenario in every language to `build/screens/`, fails on text that does not fit |
 | `make test` | Host unit tests with ASan and UBSan |
 | `make format` / `format-check` | clang-format |

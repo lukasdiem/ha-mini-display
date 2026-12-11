@@ -110,6 +110,7 @@ jobs:
           name: firmware-dev
           path: |
             firmware/build/ha-mini-display.bin
+            firmware/build/merged-binary.bin
             firmware/build/bootloader/bootloader.bin
             firmware/build/partition_table/partition-table.bin
             firmware/build/flasher_args.json

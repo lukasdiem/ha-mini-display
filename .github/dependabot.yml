@@ -11,3 +11,7 @@ updates:
     directory: /.devcontainer
     schedule:
       interval: weekly
+    ignore:
+      # ESP-IDF minor/major moves follow esp-zigbee-sdk support, not Dependabot.
+      - dependency-name: espressif/idf
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]

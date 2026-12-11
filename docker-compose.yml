@@ -1,0 +1,46 @@
+# Build and flash the firmware with only Docker installed.
+# The image is the pinned ESP-IDF toolchain from .devcontainer/Dockerfile.
+#
+#   docker compose run --rm build                      # -> firmware/build/
+#   PORT=/dev/ttyACM0 docker compose run --rm flash    # Linux only: flash + serial monitor
+#   docker compose run --rm shell                      # idf.py, esptool, ... by hand
+#
+# On macOS and Windows, Docker cannot reach USB devices: build here, then flash
+# from the host (see README, "First flash").
+
+x-idf: &idf
+  build: .devcontainer
+  image: ha-mini-display-idf:local
+  working_dir: /project/firmware
+  volumes:
+    - .:/project
+  environment:
+    HOME: /tmp
+    HOST_UID: ${HOST_UID:-1000}
+    HOST_GID: ${HOST_GID:-1000}
+
+services:
+  build:
+    <<: *idf
+    # Runs as root (ESP-IDF keeps state in /opt/esp), then hands the output back to you.
+    command: >-
+      sh -c 'git config --global --add safe.directory "*";
+      idf.py build && idf.py merge-bin; rc=$$?;
+      chown -R "$$HOST_UID:$$HOST_GID" /project/firmware; exit $$rc'
+
+  flash:
+    <<: *idf
+    devices:
+      - ${PORT:-/dev/ttyACM0}:${PORT:-/dev/ttyACM0}
+    stdin_open: true
+    tty: true
+    command: >-
+      sh -c 'git config --global --add safe.directory "*";
+      idf.py -p "${PORT:-/dev/ttyACM0}" flash monitor; rc=$$?;
+      chown -R "$$HOST_UID:$$HOST_GID" /project/firmware; exit $$rc'
+
+  shell:
+    <<: *idf
+    stdin_open: true
+    tty: true
+    command: bash
