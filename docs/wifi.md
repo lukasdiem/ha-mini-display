@@ -1,6 +1,7 @@
 # Wi-Fi setup and recovery
 
-The display only uses Wi-Fi to download firmware updates. Zigbee handles everything else.
+The display uses Wi-Fi to set its clock from the internet and, later, to download firmware
+updates.
 Wi-Fi credentials are never compiled into the firmware; they are stored in encrypted flash
 on the device and never reported back.
 
@@ -32,12 +33,20 @@ Typing on a 1.47" screen is fiddly, so the display can open a small setup hotspo
 <figure markdown>![Set up by phone](assets/screens/WifiPhone.png)<figcaption>Scan the code with your phone camera</figcaption></figure>
 </div>
 
-1. In **Settings > Wi-Fi**, choose **Set up by phone** (or start it from the recovery menu).
+1. **Long-press** the screen (until the settings menu exists; later it is **Settings > Wi-Fi >
+   Set up by phone**). Long-pressing again while it is open adds time.
 2. Scan the QR code with your phone camera, or join the hotspot named on screen
-   (`HA-Display-XXXX`) by hand.
-3. Your phone opens a setup page by itself (captive portal). Choose your Wi-Fi and enter the password.
-4. The display tests the connection, saves it and closes the hotspot. The hotspot closes
+   (`HA-Display-XXXX`) by hand with the password shown below it. The password is new every
+   time the hotspot opens.
+3. Your phone opens a setup page by itself (captive portal). If it does not, open
+   `http://192.168.4.1`. Choose your Wi-Fi, enter the password and check the time zone
+   (taken from your phone).
+4. The display tests the connection, saves it and closes the hotspot. If the password was
+   wrong, both the page and the display say so and you can try again. The hotspot closes
    by itself after 5 minutes.
+
+While the display tests your network, the hotspot may switch to your network's radio
+channel, and your phone can drop off it for a moment. The display shows the result either way.
 
 Zigbee is paused while the hotspot is open, because both share one radio.
 

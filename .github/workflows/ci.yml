@@ -62,7 +62,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        config: [dev, release, wifi-example]
+        config: [dev, release]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -72,11 +72,7 @@ jobs:
         env:
           CONFIG: ${{ matrix.config }}
         run: |
-          case "$CONFIG" in
-            release) make build-release ;;
-            wifi-example) make build-wifi-example ;;
-            *) make build ;;
-          esac
+          if [ "$CONFIG" = release ]; then make build-release; else make build; fi
 
       - name: Component versions are locked
         # dependencies.lock is committed; a build must not change it.

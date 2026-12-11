@@ -54,3 +54,7 @@ from the settings list to the font, is generated at build time.
 
 Scripts beyond Latin, Greek and Cyrillic (for example Chinese or Japanese) need much larger
 fonts and are not supported yet.
+
+The Wi-Fi setup page that opens on your phone is not part of the YAML files. Its texts are in
+the `T` table at the bottom of `firmware/components/net/web/portal.html`. Add your language
+there too; the page picks it from the phone's language.

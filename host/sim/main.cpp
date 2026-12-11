@@ -96,7 +96,7 @@ int renderAll(const Options& opt) {
 
     static StateStore state;
     static AppManager manager(state);
-    apps::registerAll(manager, state);
+    apps::registerAll(manager, state, sim::g_wifi);
     manager.start();
 
     std::vector<const i18n::LangInfo*> langs;
@@ -120,6 +120,9 @@ int renderAll(const Options& opt) {
                 sc.setup(state, v);
                 state.dispatch();
                 manager.show(sc.app);
+                // Let screen transitions started by the state change finish.
+                g_ticks += 1000;
+                lv_timer_handler();
                 // Faces refresh from the clock on show; force it for each variant.
                 if (App* app = manager.current()) {
                     app->onShow();
@@ -157,7 +160,7 @@ int runWindow() {
     time_source::setNowFn(nullptr);  // real clock
     static StateStore state;
     static AppManager manager(state);
-    apps::registerAll(manager, state);
+    apps::registerAll(manager, state, sim::g_wifi);
     state.set(StateKey::TimeValid, 1);
     manager.start();
     for (;;) {

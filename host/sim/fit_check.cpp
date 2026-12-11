@@ -45,12 +45,17 @@ void checkLabel(lv_obj_t* obj, std::vector<std::string>& out) {
     const int32_t boxWidth = lv_obj_get_content_width(obj);
     const int32_t lineHeight = lv_font_get_line_height(l.font);
 
+    // Labels that shorten their text by design (e.g. a network name ending in
+    // "...") only get the position checks.
+    const lv_label_long_mode_t mode = lv_label_get_long_mode(obj);
+    const bool truncates = mode == LV_LABEL_LONG_MODE_DOTS || mode == LV_LABEL_LONG_MODE_CLIP;
+
     // Lines after wrapping at the label's width.
     lv_point_t wrapped{};
     lv_text_get_size(&wrapped, l.text, l.font, l.letterSpace, l.lineSpace, boxWidth, LV_TEXT_FLAG_NONE);
     const int32_t lines = (wrapped.y + l.lineSpace) / (lineHeight + l.lineSpace);
     const uint8_t allowed = ui::maxLines(obj);
-    if (allowed > 0 && lines > allowed) {
+    if (!truncates && allowed > 0 && lines > allowed) {
         out.push_back(quote(l.text) + " wraps to " + std::to_string(lines) + " lines, allowed " +
                       std::to_string(allowed) + " (width " + std::to_string(boxWidth) + " px)");
     }
@@ -64,7 +69,7 @@ void checkLabel(lv_obj_t* obj, std::vector<std::string>& out) {
             end = text.size();
         }
         const std::string_view word = text.substr(start, end - start);
-        if (!word.empty() && textWidth(word, l) > boxWidth) {
+        if (!truncates && !word.empty() && textWidth(word, l) > boxWidth) {
             out.push_back(quote(l.text) + ": word \"" + std::string(word) + "\" is wider than " +
                           std::to_string(boxWidth) + " px");
         }

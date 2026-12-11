@@ -79,27 +79,24 @@ then release BOOT.
   python3 -m esptool --chip esp32c6 -p /dev/cu.usbmodem1101 -b 460800 write_flash @flash_args
   ```
 
-After the reset the display shows the clock face. Until Zigbee is in (next step), it has no
-time source, so it shows `--` and "Waiting for time".
+After the reset the display shows the clock face. Until it knows the time it shows `--` and
+"Waiting for time".
 
-### Testing the clock over Wi-Fi (developer option)
+### Connect it to Wi-Fi
 
-Until the display gets its time over Zigbee, a development build can join your Wi-Fi and set
-the clock from the internet:
+The display gets the time from the internet over Wi-Fi (Zigbee comes next and will add Home
+Assistant as a time source). To set up Wi-Fi:
 
-```sh
-cp firmware/sdkconfig.dev.example firmware/sdkconfig.dev   # git-ignored
-# edit firmware/sdkconfig.dev: Wi-Fi name, password, time zone
-rm -f firmware/sdkconfig                                   # pick up the new settings
-docker compose run --rm build
-```
+1. **Long-press** the screen. It shows a QR code and a hotspot name like `HA-Display-7F3A`.
+2. Scan the QR code with your phone camera, or join that hotspot with the password shown.
+3. The setup page opens by itself. Pick your network (2.4 GHz only), type the password,
+   check the time zone and tap **Connect**.
+4. The display tests the network, saves it and closes the hotspot. The time appears a few
+   seconds later.
 
-Then flash as above. Within a few seconds of booting the clock shows the time (2.4 GHz Wi-Fi only).
-The serial log shows `time synced: ...`; Linux: `PORT=/dev/ttyACM0 docker compose run --rm flash`.
-
-The password ends up in plain text in that build, so don't share the image. To switch it off,
-delete `firmware/sdkconfig.dev` and `firmware/sdkconfig` and rebuild. Release builds never
-include it.
+Nothing is compiled into the firmware: the network is stored on the device (encrypted in
+release builds). The hotspot uses a new random password each time and closes after 5 minutes.
+Details: [docs/wifi.md](docs/wifi.md).
 
 More in [docs/development.md](docs/development.md). Releases are signed for Secure Boot:
 [docs/release-signing.md](docs/release-signing.md).
@@ -110,7 +107,8 @@ More in [docs/development.md](docs/development.md). Releases are signed for Secu
 firmware/            ESP-IDF project (C++20, LVGL 9)
   components/core    state store, time source (no ESP-IDF or LVGL)
   components/ui      theme, fonts, translations, app manager
-  components/apps    clock (more to come)
+  components/apps    clock, Wi-Fi setup screen (more to come)
+  components/net     Wi-Fi: saved network, time sync, setup hotspot and page
   components/board   Waveshare board bring-up: LCD, touch, backlight
   components/esp_lcd_*  vendored Waveshare drivers (Apache-2.0)
 host/                simulator and unit tests, built from the same sources

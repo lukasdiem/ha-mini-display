@@ -16,8 +16,20 @@ clock:
   date_short: "{wd}, {d}. {mon}"
   date_long: "{d}. {mon}"
   waiting: Warte auf Uhrzeit
+  setup_hint: Gedrückt halten für WLAN-Setup
 
 unit:
   minutes_left:
     one: "Noch {n} Min."
     other: "Noch {n} Min."
+
+wifi:
+  title: WLAN-Setup
+  scan: Scannen oder Hotspot wählen
+  password: "Passwort {pw}"
+  then: dann dein WLAN auf der Seite wählen
+  closes_in: "Schließt in {t}"
+  connecting: Verbinde mit
+  connected: Verbunden
+  saved: WLAN gespeichert
+  failed: Fehler. Am Handy erneut versuchen.

@@ -2,7 +2,8 @@
 set(HAMD_APPS_SRCS
     src/registry.cpp
     src/clock/clock_app.cpp
-    src/clock/stack_face.cpp)
+    src/clock/stack_face.cpp
+    src/wifi/wifi_setup_app.cpp)
 
 if(ESP_PLATFORM)
   idf_component_register(SRCS ${HAMD_APPS_SRCS} INCLUDE_DIRS include PRIV_INCLUDE_DIRS src REQUIRES ui core)

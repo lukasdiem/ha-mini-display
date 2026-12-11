@@ -34,6 +34,9 @@ public:
     virtual void onState(StateKey /*key*/) {}               // a value changed
     virtual void onLanguageChanged() {}                     // re-set every translated text
     [[nodiscard]] virtual Priority wantsFocus() const = 0;  // asked after every change
+    // false for full-screen tasks such as Wi-Fi setup: no page dots on its
+    // screen, and it gets no dot on the others.
+    [[nodiscard]] virtual bool isPage() const { return true; }
 };
 
 }  // namespace hamd

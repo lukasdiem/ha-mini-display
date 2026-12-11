@@ -24,8 +24,21 @@ clock:
   date_short: "{wd}, {d} {mon}"
   date_long: "{d} {mon}"
   waiting: Waiting for time
+  setup_hint: Hold the screen to set up Wi-Fi
 
 unit:
   minutes_left:
     one: "{n} min left"
     other: "{n} min left"
+
+wifi:
+  title: Wi-Fi setup
+  scan: Scan, or join the hotspot
+  password: "Password {pw}"
+  then: then pick your Wi-Fi on the page
+  # {t} is m:ss
+  closes_in: "Closes in {t}"
+  connecting: Connecting to
+  connected: Connected
+  saved: Wi-Fi saved
+  failed: Did not work. Try again on your phone.

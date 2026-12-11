@@ -1,5 +1,7 @@
 #include "clock/clock_app.hpp"
 
+#include "hamd/wifi_control.hpp"
+
 namespace hamd::apps {
 
 namespace {
@@ -43,6 +45,7 @@ void ClockApp::onState(StateKey key) {
             break;
         case StateKey::TimeValid:
         case StateKey::TimeFormat:
+        case StateKey::WifiStatus:
             refresh(true);
             break;
         default:
@@ -71,6 +74,7 @@ void ClockApp::refresh(bool force) {
         .time = time_source::now(),
         .valid = state_.get(StateKey::TimeValid) != 0,
         .hour24 = state_.get(StateKey::TimeFormat) == 0,
+        .setupHint = state_.get(StateKey::WifiStatus) == static_cast<int32_t>(WifiStatus::Unconfigured),
     };
     if (!force && view.time.minute == lastMinute_) {
         return;
