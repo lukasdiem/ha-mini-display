@@ -1,4 +1,14 @@
 dependencies:
+  espressif/esp-zigbee-lib:
+    component_hash: 7ed99784797eb75ebdeb0aa50e508d9befcce63fa39c8650bb443490b89b6e45
+    dependencies:
+    - name: idf
+      require: private
+      version: '>=5.0'
+    source:
+      registry_url: https://components.espressif.com/
+      type: service
+    version: 2.1.1
   espressif/esp_lcd_touch:
     component_hash: 3f85a7d95af876f1a6ecca8eb90a81614890d0f03a038390804e5a77e2caf862
     dependencies:
@@ -35,10 +45,11 @@ dependencies:
       type: service
     version: 9.4.0
 direct_dependencies:
+- espressif/esp-zigbee-lib
 - espressif/esp_lcd_touch
 - espressif/esp_lvgl_port
 - idf
 - lvgl/lvgl
-manifest_hash: 33719f7c5b154815a2eab518671dcbf22327178b3b816dc6e9faf224d894f1bf
+manifest_hash: 0c075e24a45e3ab71066bed55f79c03b758d839db89549ed2fdc6f275d0341c3
 target: esp32c6
 version: 2.0.0

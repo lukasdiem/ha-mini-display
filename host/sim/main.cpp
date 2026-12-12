@@ -126,6 +126,8 @@ int renderAll(const Options& opt) {
                 lv_timer_handler();
                 sc.setup(state, v);
                 state.dispatch();
+                g_ticks += sc.runMs;
+                lv_timer_handler();
                 manager.show(sc.app);
                 // Let screen transitions started by the state change finish.
                 g_ticks += 1000;

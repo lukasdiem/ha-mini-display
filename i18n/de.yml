@@ -8,6 +8,8 @@ _meta:
 app:
   clock: Uhr
   laundry: Wäsche
+  timer: Timer
+  window: Fenster
 
 clock:
   weekday_short: [So., Mo., Di., Mi., Do., Fr., Sa.]
@@ -20,6 +22,7 @@ clock:
   setup_hint: Gedrückt halten für WLAN-Setup
 
 unit:
+  min: Min.
   minutes_left:
     one: "Noch {n} Min."
     other: "Noch {n} Min."
@@ -64,3 +67,29 @@ laundry:
   finished_at: "Fertig um {t}"
   unload: Nach dem Ausräumen OK tippen
   ok: OK
+
+timer:
+  set: Zeit einstellen
+  start: Start
+  pause: Pause
+  resume: Weiter
+  paused: Pausiert
+  ends: "Fertig um {t}"
+  done: Zeit ist um
+  done_detail: "Timer {t}"
+  overdue: "+{t}"
+  stop: Stopp
+
+window:
+  header: ERINNERUNG
+  open:
+    one: "{n} Fenster offen"
+    other: "{n} Fenster offen"
+  open_for:
+    one: "Seit {n} Min. offen"
+    other: "Seit {n} Min. offen"
+  remind_at: "Erinnerung um {t}"
+  close:
+    one: Bitte jetzt schließen
+    other: Bitte jetzt schließen
+  later: Später erinnern

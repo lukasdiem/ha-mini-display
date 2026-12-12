@@ -125,15 +125,19 @@ English is the default, German ships from day one, more languages are a file awa
 
 ## 4. Home Assistant <-> device over Zigbee
 
-The device is a Zigbee **end device** (sleepy when idle). It exposes one endpoint with:
+The device runs on USB power and is a Zigbee **router** (no battery, no sleep). It exposes one endpoint with:
 
-- Standard clusters: Basic, Identify, Power Configuration (battery %), **Time (client)** for clock sync.
-- One **manufacturer-specific cluster** (`0xFC00`, private manufacturer code) with writable attributes:
+- Standard clusters: Basic, Identify, **Time (client)** for clock sync.
+- One **manufacturer-specific cluster** (`0xFC00`) with writable attributes. Its attributes are sent
+  without a manufacturer code, so ZHA's generic write path works. The built ones are listed in
+  `firmware/components/zigbee/include/hamd/zigbee/attributes.hpp`, which is the source of truth;
+  `tools/check_quirk.py` checks the quirk against it in CI. The rest of this table is the plan:
 
 | Attr | Type | Meaning |
 |---|---|---|
 | 0x0000 alert_active | bool | Show alert app |
-| 0x0001 alert_kind | enum8 | HOOD, ... |
+| 0x0001 alert_kind | enum8 | GENERIC, HOOD, ... |
+| 0x0003 alert_power | uint16 (W, 0xFFFF = unknown) | Shown on the alert |
 | 0x0010 washer_remaining | uint16 (min, 0xFFFF = idle) | |
 | 0x0011 dryer_remaining | uint16 (min, 0xFFFF = idle) | |
 | 0x0020 clockface | enum8 | Selected face |
@@ -148,6 +152,9 @@ The device is a Zigbee **end device** (sleepy when idle). It exposes one endpoin
 | 0x0029 update_interval | uint16 (h) | Hours between automatic checks |
 | 0x002A language | enum8 | en, de, ... |
 | 0x002B time_format | enum8 | 24h, 12h |
+| 0x0050 timer_start | uint16 (s, 0 = stop) | Starts the kitchen timer |
+| 0x0060 windows_open | uint8 | Open windows, from contact sensors |
+| 0x0061 window_remind_after | uint8 (min) | Reminder delay for open windows |
 | 0x0002 alert_text | string | Optional custom alert text from HA |
 | 0x0030 ota_check | uint8 (write 1) | Start an update check over Wi-Fi |
 | 0x0031 ota_status | enum8 + uint8 % | Reported: idle, checking, downloading, failed |
@@ -160,13 +167,15 @@ HA side (**ZHA**, decided), shipped in this repo under `ha/`:
 - ZHA's coordinator answers Time cluster reads, which the clock uses for sync.
 - Example **automations / blueprint**: hood plug power > threshold -> write `alert_active`; washer/dryer remaining-time sensors -> write `*_remaining`.
 
-Because a sleepy end device only receives data when it polls its parent, writes are buffered by the parent
-and delivered at the next poll. Poll interval sets alert latency (see 5).
+As a router the display is always listening, so writes arrive within a second. Time: the display reads
+Time and LocalTime from the coordinator hourly, sets the clock and a fixed UTC offset (a Wi-Fi time zone
+setting wins, since it knows DST rules), and switches Wi-Fi off while Zigbee time is fresh. If Zigbee time
+is older than 6 h, Wi-Fi comes back as a fallback.
 
 ### 4.1 Settings
 
 All user settings live in one `settings` module, stored in NVS, and are editable two ways:
-- **From HA**: each setting is a custom cluster attribute (table above), exposed by the ZHA quirk as select, number or switch entities on the device page. Changes take effect on the next poll, no reflash.
+- **From HA**: each setting is a custom cluster attribute (table above), exposed by the ZHA quirk as select, number or switch entities on the device page. Changes arrive within a second, no reflash.
 - **On the device**: a settings app (long press) for the common ones: default app, clockface, brightness.
 
 | Setting | Default | Notes |

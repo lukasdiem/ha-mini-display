@@ -47,9 +47,17 @@ protected:
         }
     }
 
+    // Switches to another app by id (e.g. a shortcut on the clock).
+    void requestShow(std::string_view appId) const {
+        if (showApp_ != nullptr) {
+            showApp_(focusCheckCtx_, appId);
+        }
+    }
+
 private:
     friend class AppManager;
     void (*focusCheck_)(void* ctx) = nullptr;
+    void (*showApp_)(void* ctx, std::string_view appId) = nullptr;
     void* focusCheckCtx_ = nullptr;
 };
 

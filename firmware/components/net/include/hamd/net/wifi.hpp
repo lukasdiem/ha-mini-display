@@ -36,6 +36,12 @@ public:
     // Once, after nvs_flash_init(): reads the saved network and connects.
     esp_err_t start();
 
+    // Wi-Fi and Zigbee share one radio. While Zigbee delivers the time, Wi-Fi
+    // stays off (suspend); resume() brings it back as the time source.
+    // Both return at once. The setup hotspot works either way.
+    void suspend();
+    void resume();
+
     // WifiControl, called from the UI task.
     void openSetup() override;
     void closeSetup() override;
@@ -52,6 +58,8 @@ private:
     void handleWifi(int32_t id, void* data);
     void handleCommand(int32_t id, void* data);
 
+    void doSuspend();
+    void doResume();
     void doOpenSetup();
     void doCloseSetup();
     void doJoin(const Credentials& creds);
@@ -79,6 +87,7 @@ private:
     int joinTries_ = 0;
     int retries_ = 0;
     bool running_ = false;
+    bool suspended_ = false;
     bool setupOpen_ = false;
     bool sntpStarted_ = false;
 

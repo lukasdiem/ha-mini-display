@@ -11,6 +11,7 @@ enum class WifiStatus : uint8_t {
     Connecting,
     Connected,
     Offline,  // saved, but not reachable right now (retrying)
+    Standby,  // saved, switched off while Zigbee provides the time
 };
 
 // StateKey::WifiSetup: the setup hotspot (captive portal).

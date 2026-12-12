@@ -25,12 +25,12 @@ idf = $(DOCKER_RUN) $(IDF_IMAGE) sh -c 'git config --global --add safe.directory
 HOST_BUILD := build/host
 ESP_IDF_SBOM_VERSION := 1.5.0
 CXX_SOURCES = $(shell git ls-files --cached --others --exclude-standard 'firmware/components/core/*.[ch]pp' 'firmware/components/ui/*.[ch]pp' \
-	'firmware/components/apps/*.[ch]pp' 'firmware/components/net/*.[ch]pp' 'firmware/components/board/*.[ch]pp' 'firmware/main/*.cpp' \
+	'firmware/components/apps/*.[ch]pp' 'firmware/components/net/*.[ch]pp' 'firmware/components/zigbee/*.[ch]pp' 'firmware/components/board/*.[ch]pp' 'firmware/main/*.cpp' \
 	'host/*.[ch]pp')
-# Device-only sources (board, main, net/src/wifi*, portal_server) are compiled by CI's firmware build instead.
-TIDY_SOURCES = $(filter %.cpp,$(filter-out firmware/components/board/% firmware/main/% firmware/components/net/src/wifi.cpp firmware/components/net/src/portal_server.cpp,$(CXX_SOURCES)))
+# Device-only sources (board, main, net/src/wifi*, portal_server, zigbee/src/zigbee.cpp) are compiled by CI's firmware build instead.
+TIDY_SOURCES = $(filter %.cpp,$(filter-out firmware/components/board/% firmware/main/% firmware/components/net/src/wifi.cpp firmware/components/net/src/portal_server.cpp firmware/components/zigbee/src/zigbee.cpp,$(CXX_SOURCES)))
 
-.PHONY: build size build-release sbom sbom-check flash flash-host idf-shell host sim test check format format-check tidy cppcheck i18n-check fonts fonts-check clean
+.PHONY: build size build-release sbom sbom-check flash flash-host idf-shell host sim test check format format-check tidy cppcheck i18n-check fonts fonts-check quirk-check clean
 
 build:
 	$(call idf,idf.py build && idf.py merge-bin)
@@ -98,6 +98,10 @@ cppcheck: host
 		--inline-suppr --error-exitcode=1 --quiet \
 		-i$(HOST_BUILD)/_deps --suppress='*:*/_deps/*' --suppress='*:*/ui/fonts/*' \
 		--suppress=missingIncludeSystem
+
+# Needs ha/requirements.txt installed (pip install -r ha/requirements.txt).
+quirk-check:
+	python3 tools/check_quirk.py
 
 check: i18n-check fonts-check format-check test sim tidy cppcheck
 

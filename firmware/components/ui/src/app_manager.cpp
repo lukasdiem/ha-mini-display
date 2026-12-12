@@ -63,6 +63,7 @@ bool AppManager::add(App& app) {
         return false;
     }
     app.focusCheck_ = [](void* self) { static_cast<AppManager*>(self)->reevaluate(); };
+    app.showApp_ = [](void* self, std::string_view appId) { static_cast<AppManager*>(self)->show(appId, true); };
     app.focusCheckCtx_ = this;
     slots_[count_++].app = &app;
     return true;

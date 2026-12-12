@@ -1,5 +1,5 @@
 # Host build: simulator and unit tests for the platform-independent firmware
-# code (core, ui, apps, and the pure parts of net). Uses the same sources as the device build.
+# code (core, ui, apps, and the pure parts of net and zigbee). Uses the same sources as the device build.
 cmake_minimum_required(VERSION 3.22)
 project(hamd_host LANGUAGES C CXX)
 
@@ -53,6 +53,7 @@ add_subdirectory(${HAMD_FW}/core ${CMAKE_BINARY_DIR}/fw/core)
 add_subdirectory(${HAMD_FW}/ui ${CMAKE_BINARY_DIR}/fw/ui)
 add_subdirectory(${HAMD_FW}/apps ${CMAKE_BINARY_DIR}/fw/apps)
 add_subdirectory(${HAMD_FW}/net ${CMAKE_BINARY_DIR}/fw/net)
+add_subdirectory(${HAMD_FW}/zigbee ${CMAKE_BINARY_DIR}/fw/zigbee)
 
 add_subdirectory(sim)
 

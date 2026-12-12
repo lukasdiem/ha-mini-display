@@ -31,6 +31,9 @@ void base(StateStore& s) {
     s.set(StateKey::AlertKind, static_cast<int32_t>(AlertKind::Generic));
     s.set(StateKey::AlertPower, kIdle);
     s.set(StateKey::AlertSnoozed, 0);
+    s.set(StateKey::TimerStart, 0);
+    s.set(StateKey::WindowsOpen, 0);
+    s.set(StateKey::WindowRemindMin, 10);
     g_wifi.info = SetupInfo{};
 }
 
@@ -147,6 +150,38 @@ void laundryDone(StateStore& s, int variant) {
     s.set(key, 0);
 }
 
+void clockStatus(StateStore& s, int variant) {
+    base(s);
+    s.set(StateKey::WasherRemaining, 42);
+    s.set(StateKey::TimerStart, 12 * 60);
+    if (variant == 1) {  // everything at once, widest values: wraps to two rows
+        s.set(StateKey::DryerRemaining, 1439);
+        s.set(StateKey::WindowsOpen, 12);
+    }
+}
+
+void timerIdle(StateStore& s, int /*variant*/) {
+    base(s);
+}
+
+void timerRunning(StateStore& s, int variant) {
+    base(s);
+    // Variant 1: the widest time.
+    s.set(StateKey::TimerStart, variant == 0 ? 5 * 60 : (99 * 60) + 59);
+}
+
+void timerRinging(StateStore& s, int /*variant*/) {
+    base(s);
+    s.set(StateKey::TimerStart, 5 * 60);
+}
+
+void windowOpen(StateStore& s, int variant) {
+    base(s);
+    s.set(StateKey::WindowsOpen, variant == 0 ? 2 : 1);
+}
+
+constexpr uint32_t kMin = 60U * 1000U;
+
 constexpr std::array kScenarios{
     Scenario{"clock_stack", "clock", 1 + (7 * 12), clockStack},
     Scenario{"clock_stack_12h", "clock", 1, clock12h},
@@ -163,6 +198,12 @@ constexpr std::array kScenarios{
     Scenario{"laundry_both", "laundry", 2, laundryBoth},
     Scenario{"laundry_washer", "laundry", 1, laundryWasher},
     Scenario{"laundry_done", "laundry", 2, laundryDone},
+    Scenario{"clock_status", "clock", 2, clockStatus, 13U * 1000U},
+    Scenario{"timer_idle", "timer", 1, timerIdle},
+    Scenario{"timer_running", "timer", 2, timerRunning, 72U * 1000U},
+    Scenario{"timer_ringing", "timer", 1, timerRinging, (5 * kMin) + (42U * 1000U)},
+    Scenario{"window_open", "window", 2, windowOpen, 4 * kMin},
+    Scenario{"window_reminder", "window", 2, windowOpen, 12 * kMin},
 };
 
 }  // namespace

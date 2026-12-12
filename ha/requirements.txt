@@ -1,0 +1,3 @@
+# Versions the ZHA quirk is checked against in CI (tools/check_quirk.py).
+zha-quirks==2.5.1
+zigpy==2.5.2

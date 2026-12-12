@@ -14,6 +14,8 @@ _meta:
 app:
   clock: Clock
   laundry: Laundry
+  timer: Timer
+  window: Windows
 
 clock:
   # Sunday first, as in struct tm.
@@ -28,6 +30,7 @@ clock:
   setup_hint: Hold the screen to set up Wi-Fi
 
 unit:
+  min: min
   minutes_left:
     one: "{n} min left"
     other: "{n} min left"
@@ -75,3 +78,33 @@ laundry:
   finished_at: "Finished at {t}"
   unload: Tap OK once unloaded
   ok: OK
+
+timer:
+  set: Set the time
+  start: Start
+  pause: Pause
+  resume: Resume
+  paused: Paused
+  # {t} time the timer ends
+  ends: "Ends {t}"
+  done: Time's up
+  # {t} the timer's length, m:ss
+  done_detail: "{t} timer"
+  # {t} m:ss since it ended
+  overdue: "+{t}"
+  stop: Stop
+
+window:
+  header: REMINDER
+  open:
+    one: "{n} window open"
+    other: "{n} windows open"
+  open_for:
+    one: "Open for {n} min"
+    other: "Open for {n} min"
+  # {t} time of the reminder
+  remind_at: "Reminder at {t}"
+  close:
+    one: Time to close it
+    other: Time to close them
+  later: Remind me later

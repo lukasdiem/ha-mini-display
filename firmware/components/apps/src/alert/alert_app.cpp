@@ -3,6 +3,7 @@
 #include <cstdio>
 
 #include "common/icons.hpp"
+#include "common/layout.hpp"
 #include "hamd/alerts.hpp"
 #include "hamd/i18n.hpp"
 #include "hamd/theme.hpp"
@@ -47,39 +48,20 @@ KindText textFor(int32_t kind) {
             Str::alert_generic_cleared_detail};
 }
 
-lv_obj_t* circle(lv_obj_t* parent, int32_t diameter) {
-    lv_obj_t* obj = lv_obj_create(parent);
-    lv_obj_remove_style_all(obj);
-    lv_obj_set_size(obj, diameter, diameter);
-    lv_obj_set_style_radius(obj, LV_RADIUS_CIRCLE, 0);
-    lv_obj_remove_flag(obj, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_align(obj, LV_ALIGN_TOP_MID, 0, kIconCenterY - (diameter / 2));
-    return obj;
-}
-
-lv_obj_t* panel(lv_obj_t* parent, int32_t width, int32_t height, int32_t radius) {
-    lv_obj_t* obj = lv_obj_create(parent);
-    lv_obj_remove_style_all(obj);
-    lv_obj_set_size(obj, width, height);
-    lv_obj_set_style_radius(obj, radius, 0);
-    lv_obj_set_style_bg_opa(obj, LV_OPA_COVER, 0);
-    lv_obj_remove_flag(obj, LV_OBJ_FLAG_SCROLLABLE);
-    return obj;
-}
-
-void setVisible(lv_obj_t* obj, bool visible) {
-    if (visible) {
-        lv_obj_remove_flag(obj, LV_OBJ_FLAG_HIDDEN);
-    } else {
-        lv_obj_add_flag(obj, LV_OBJ_FLAG_HIDDEN);
-    }
-}
-
 void pulse(void* obj, int32_t value) {
     lv_obj_set_style_opa(static_cast<lv_obj_t*>(obj), static_cast<lv_opa_t>(value), 0);
 }
 
 }  // namespace
+
+AlertApp::~AlertApp() {
+    if (snoozeTimer_ != nullptr) {
+        lv_timer_delete(snoozeTimer_);
+    }
+    if (noteTimer_ != nullptr) {
+        lv_timer_delete(noteTimer_);
+    }
+}
 
 void AlertApp::build(lv_obj_t* screen) {
     const auto& f = theme::fonts();
@@ -90,14 +72,14 @@ void AlertApp::build(lv_obj_t* screen) {
     header_ = ui::label(screen, {.font = f.status, .color = theme::rgb::kAlert, .letterSpace = 2});
     lv_obj_align(header_, LV_ALIGN_TOP_MID, 0, kHeaderY);
 
-    lv_obj_t* outer = circle(screen, kOuterRing);
+    lv_obj_t* outer = layout::circle(screen, kOuterRing, kIconCenterY);
     lv_obj_set_style_border_width(outer, 1, 0);
     lv_obj_set_style_border_color(outer, theme::color(theme::rgb::kAlertRing), 0);
     lv_obj_set_style_border_opa(outer, LV_OPA_60, 0);
-    pulse_ = circle(screen, kInnerRing);
+    pulse_ = layout::circle(screen, kInnerRing, kIconCenterY);
     lv_obj_set_style_border_width(pulse_, 2, 0);
     lv_obj_set_style_border_color(pulse_, theme::color(theme::rgb::kAlertRing), 0);
-    lv_obj_t* disc = circle(screen, kDisc);
+    lv_obj_t* disc = layout::circle(screen, kDisc, kIconCenterY);
     lv_obj_set_style_bg_color(disc, theme::color(theme::rgb::kAlert), 0);
     lv_obj_set_style_bg_opa(disc, LV_OPA_COVER, 0);
     lv_obj_center(icons::noFlame(disc, kIconSize, kOnAlert));
@@ -124,7 +106,7 @@ void AlertApp::build(lv_obj_t* screen) {
     detail_ = ui::label(text, {.font = f.body, .color = theme::rgb::kMuted, .width = textWidth});
     power_ = ui::label(text, {.font = f.body, .color = theme::rgb::kAlert, .width = textWidth});
 
-    lv_obj_t* hide = panel(screen, textWidth, kButtonHeight, 14);
+    lv_obj_t* hide = layout::panel(screen, textWidth, kButtonHeight, 14, theme::rgb::kAlertBackground);
     lv_obj_set_style_bg_opa(hide, LV_OPA_TRANSP, 0);
     lv_obj_set_style_border_width(hide, 1, 0);
     lv_obj_set_style_border_color(hide, theme::color(theme::rgb::kAlertRing), 0);
@@ -143,8 +125,7 @@ void AlertApp::build(lv_obj_t* screen) {
 void AlertApp::buildBanner() {
     const auto& f = theme::fonts();
     const int32_t width = theme::kScreenWidth - (2 * kButtonInset);
-    banner_ = panel(lv_layer_top(), width, kBannerHeight, kBannerHeight / 2);
-    lv_obj_set_style_bg_color(banner_, theme::color(theme::rgb::kAlert), 0);
+    banner_ = layout::panel(lv_layer_top(), width, kBannerHeight, kBannerHeight / 2, theme::rgb::kAlert);
     lv_obj_align(banner_, LV_ALIGN_TOP_MID, 0, 5);
     lv_obj_set_flex_flow(banner_, LV_FLEX_FLOW_ROW);
     lv_obj_set_flex_align(banner_, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
@@ -161,8 +142,7 @@ void AlertApp::buildClearedNote() {
     const int32_t width = theme::kScreenWidth - (2 * kButtonInset);
     constexpr int32_t kCheck = 26;
     constexpr int32_t kPad = 10;
-    note_ = panel(lv_layer_top(), width, kNoteHeight, 14);
-    lv_obj_set_style_bg_color(note_, theme::color(theme::rgb::kSurface), 0);
+    note_ = layout::panel(lv_layer_top(), width, kNoteHeight, 14, theme::rgb::kSurface);
     lv_obj_set_style_border_width(note_, 1, 0);
     lv_obj_set_style_border_color(note_, theme::color(theme::rgb::kLine), 0);
     lv_obj_align(note_, LV_ALIGN_BOTTOM_MID, 0, -kButtonInset);
@@ -279,11 +259,11 @@ void AlertApp::refresh() {
     lv_label_set_text_static(power_, powerText_.data());
 
     lv_label_set_text_static(bannerText_, i18n::tr(text.banner));
-    setVisible(banner_, active() && snoozed());
+    layout::setVisible(banner_, active() && snoozed());
 
     lv_label_set_text_static(noteTitle_, i18n::tr(text.cleared));
     lv_label_set_text_static(noteDetail_, i18n::tr(text.clearedDetail));
-    setVisible(note_, !active() && noteTimer_ != nullptr);
+    layout::setVisible(note_, !active() && noteTimer_ != nullptr);
 }
 
 }  // namespace hamd::apps
