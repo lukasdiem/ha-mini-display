@@ -1,5 +1,7 @@
 #include "scenarios.hpp"
 
+#include "hamd/alerts.hpp"
+
 #include <algorithm>
 #include <array>
 #include <cstring>
@@ -26,6 +28,9 @@ void base(StateStore& s) {
     s.set(StateKey::DryerRemaining, kIdle);
     s.set(StateKey::WifiStatus, static_cast<int32_t>(WifiStatus::Connected));
     s.set(StateKey::WifiSetup, static_cast<int32_t>(WifiSetup::Off));
+    s.set(StateKey::AlertKind, static_cast<int32_t>(AlertKind::Generic));
+    s.set(StateKey::AlertPower, kIdle);
+    s.set(StateKey::AlertSnoozed, 0);
     g_wifi.info = SetupInfo{};
 }
 
@@ -90,6 +95,58 @@ void wifiJoined(StateStore& s, int /*variant*/) {
     setup(s, WifiSetup::Joined);
 }
 
+void hood(StateStore& s, int32_t watts) {
+    base(s);
+    s.set(StateKey::AlertKind, static_cast<int32_t>(AlertKind::Hood));
+    s.set(StateKey::AlertPower, watts);
+    s.set(StateKey::AlertActive, 1);
+}
+
+void alertHood(StateStore& s, int variant) {
+    hood(s, variant == 0 ? 412 : kIdle);  // variant 1: no power reading
+}
+
+void alertGeneric(StateStore& s, int /*variant*/) {
+    base(s);
+    s.set(StateKey::AlertActive, 1);
+}
+
+void alertBanner(StateStore& s, int /*variant*/) {
+    hood(s, 412);
+    s.dispatch();
+    s.set(StateKey::AlertSnoozed, 1);
+}
+
+void alertCleared(StateStore& s, int /*variant*/) {
+    hood(s, 412);
+    s.dispatch();
+    s.set(StateKey::AlertActive, 0);
+}
+
+void laundryBoth(StateStore& s, int variant) {
+    base(s);
+    // Start long runs first so the progress bars show progress.
+    s.set(StateKey::WasherRemaining, 120);
+    s.set(StateKey::DryerRemaining, 150);
+    s.dispatch();
+    // Variant 0 as in the spec; 1: widest numbers.
+    s.set(StateKey::WasherRemaining, variant == 0 ? 42 : 59);
+    s.set(StateKey::DryerRemaining, variant == 0 ? 75 : 1439);
+}
+
+void laundryWasher(StateStore& s, int /*variant*/) {
+    base(s);
+    s.set(StateKey::WasherRemaining, 42);
+}
+
+void laundryDone(StateStore& s, int variant) {
+    base(s);
+    const StateKey key = variant == 0 ? StateKey::WasherRemaining : StateKey::DryerRemaining;
+    s.set(key, 3);
+    s.dispatch();
+    s.set(key, 0);
+}
+
 constexpr std::array kScenarios{
     Scenario{"clock_stack", "clock", 1 + (7 * 12), clockStack},
     Scenario{"clock_stack_12h", "clock", 1, clock12h},
@@ -99,12 +156,23 @@ constexpr std::array kScenarios{
     Scenario{"wifi_setup_failed", "wifi", 1, wifiFailed},
     Scenario{"wifi_joining", "wifi", 2, wifiJoining},
     Scenario{"wifi_joined", "wifi", 1, wifiJoined},
+    Scenario{"alert_hood", "alert", 2, alertHood},
+    Scenario{"alert_generic", "alert", 1, alertGeneric},
+    Scenario{"alert_banner", "clock", 1, alertBanner},
+    Scenario{"alert_cleared", "clock", 1, alertCleared},
+    Scenario{"laundry_both", "laundry", 2, laundryBoth},
+    Scenario{"laundry_washer", "laundry", 1, laundryWasher},
+    Scenario{"laundry_done", "laundry", 2, laundryDone},
 };
 
 }  // namespace
 
 std::span<const Scenario> scenarios() {
     return kScenarios;
+}
+
+void reset(StateStore& state) {
+    base(state);
 }
 
 }  // namespace hamd::sim

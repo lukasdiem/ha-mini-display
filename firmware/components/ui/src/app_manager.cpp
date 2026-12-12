@@ -62,6 +62,8 @@ bool AppManager::add(App& app) {
     if (count_ >= kMaxApps || started_) {
         return false;
     }
+    app.focusCheck_ = [](void* self) { static_cast<AppManager*>(self)->reevaluate(); };
+    app.focusCheckCtx_ = this;
     slots_[count_++].app = &app;
     return true;
 }
@@ -166,7 +168,13 @@ void AppManager::onState(StateKey key) {
     for (std::size_t i = 0; i < count_; ++i) {
         slots_[i].app->onState(key);
     }
+    reevaluate();
+}
 
+void AppManager::reevaluate() {
+    if (!started_) {
+        return;
+    }
     std::array<Priority, kMaxApps> wants{};
     collectWants(wants);
     const int next = focus::choose(std::span(wants.data(), count_), current_, defaultIndex());

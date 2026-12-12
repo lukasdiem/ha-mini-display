@@ -14,6 +14,7 @@
 #include <filesystem>
 #include <sstream>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "fit_check.hpp"
@@ -117,12 +118,19 @@ int renderAll(const Options& opt) {
         state.set(StateKey::Language, static_cast<int32_t>(lang->lang));
         for (const auto& sc : sim::scenarios()) {
             for (int v = 0; v < sc.variants; ++v) {
+                // Start from defaults and let every timed UI state (snooze,
+                // notes, finished laundry) run out, so scenarios don't leak.
+                sim::reset(state);
+                state.dispatch();
+                g_ticks += 3U * 60U * 60U * 1000U;
+                lv_timer_handler();
                 sc.setup(state, v);
                 state.dispatch();
                 manager.show(sc.app);
                 // Let screen transitions started by the state change finish.
                 g_ticks += 1000;
                 lv_timer_handler();
+                manager.show(sc.app);  // again, in case a transition was cut short
                 // Faces refresh from the clock on show; force it for each variant.
                 if (App* app = manager.current()) {
                     app->onShow();
@@ -132,7 +140,11 @@ int renderAll(const Options& opt) {
                 lv_refr_now(disp);
                 ++renders;
 
-                for (const auto& p : sim::checkTextFit(lv_screen_active())) {
+                auto found = sim::checkTextFit(lv_screen_active());
+                for (auto& p : sim::checkTextFit(lv_layer_top())) {
+                    found.push_back(std::move(p));
+                }
+                for (const auto& p : found) {
                     std::printf("FIT %s/%s#%d: %s\n", lang->code, std::string(sc.name).c_str(), v, p.c_str());
                     ++problems;
                 }

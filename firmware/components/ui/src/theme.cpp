@@ -4,8 +4,14 @@ namespace hamd::theme {
 
 const Fonts& fonts() {
     static const Fonts kFonts{
-        &inter_11_semibold, &inter_13_medium,        &inter_15_bold,
-        &inter_17_semibold, &inter_display_104_bold, &inter_display_104_light,
+        .status = &inter_11_semibold,
+        .body = &inter_13_medium,
+        .title = &inter_15_bold,
+        .emphasis = &inter_17_semibold,
+        .headline = &inter_22_bold,
+        .number = &inter_display_40_bold,
+        .clockBold = &inter_display_104_bold,
+        .clockLight = &inter_display_104_light,
     };
     return kFonts;
 }

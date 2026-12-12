@@ -12,6 +12,8 @@ LV_FONT_DECLARE(inter_11_semibold)
 LV_FONT_DECLARE(inter_13_medium)
 LV_FONT_DECLARE(inter_15_bold)
 LV_FONT_DECLARE(inter_17_semibold)
+LV_FONT_DECLARE(inter_22_bold)
+LV_FONT_DECLARE(inter_display_40_bold)
 LV_FONT_DECLARE(inter_display_104_bold)
 LV_FONT_DECLARE(inter_display_104_light)
 
@@ -30,6 +32,8 @@ inline constexpr uint32_t kAccent = 0x2DD4BF;  // teal
 inline constexpr uint32_t kWasher = 0x60A5FA;
 inline constexpr uint32_t kDryer = 0xFB923C;
 inline constexpr uint32_t kAlert = 0xFFB020;
+inline constexpr uint32_t kAlertBackground = 0x130E07;  // alert screen: warm near-black
+inline constexpr uint32_t kAlertRing = 0x6B4A12;        // rings around the alert icon
 inline constexpr uint32_t kDanger = 0xF87171;
 inline constexpr uint32_t kOk = 0x34D399;
 }  // namespace rgb
@@ -44,6 +48,8 @@ struct Fonts {
     const lv_font_t* body;        // 13 px medium: dates, secondary lines
     const lv_font_t* title;       // 15 px bold: screen titles
     const lv_font_t* emphasis;    // 17 px semibold: weekday, list values
+    const lv_font_t* headline;    // 22 px bold: alert and result headlines
+    const lv_font_t* number;      // 40 px digits: laundry minutes
     const lv_font_t* clockBold;   // 104 px digits
     const lv_font_t* clockLight;  // 104 px digits
 };

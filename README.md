@@ -107,7 +107,7 @@ More in [docs/development.md](docs/development.md). Releases are signed for Secu
 firmware/            ESP-IDF project (C++20, LVGL 9)
   components/core    state store, time source (no ESP-IDF or LVGL)
   components/ui      theme, fonts, translations, app manager
-  components/apps    clock, Wi-Fi setup screen (more to come)
+  components/apps    clock, alert, laundry, Wi-Fi setup screen
   components/net     Wi-Fi: saved network, time sync, setup hotspot and page
   components/board   Waveshare board bring-up: LCD, touch, backlight
   components/esp_lcd_*  vendored Waveshare drivers (Apache-2.0)
