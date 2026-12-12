@@ -72,14 +72,14 @@ void KitchenTimer::add(int32_t seconds, uint32_t now) {
             break;
         case Phase::Running: {
             const int32_t leftMs = since(endTick_, now);
-            const int32_t newLeftMs = std::min(leftMs + (seconds * 1000), kMaxSeconds * 1000);
+            const int32_t newLeftMs = std::min<int32_t>(leftMs + (seconds * 1000), kMaxSeconds * 1000);
             endTick_ = now + static_cast<uint32_t>(newLeftMs);
-            runTotalMs_ += static_cast<uint32_t>(std::max(newLeftMs - leftMs, 0));
+            runTotalMs_ += static_cast<uint32_t>(std::max<int32_t>(newLeftMs - leftMs, 0));
             break;
         }
         case Phase::Paused: {
-            const int32_t newLeftMs = std::min(leftMs_ + (seconds * 1000), kMaxSeconds * 1000);
-            runTotalMs_ += static_cast<uint32_t>(std::max(newLeftMs - leftMs_, 0));
+            const int32_t newLeftMs = std::min<int32_t>(leftMs_ + (seconds * 1000), kMaxSeconds * 1000);
+            runTotalMs_ += static_cast<uint32_t>(std::max<int32_t>(newLeftMs - leftMs_, 0));
             leftMs_ = newLeftMs;
             break;
         }
