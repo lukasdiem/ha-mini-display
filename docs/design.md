@@ -152,6 +152,9 @@ The device runs on USB power and is a Zigbee **router** (no battery, no sleep). 
 | 0x0029 update_interval | uint16 (h) | Hours between automatic checks |
 | 0x002A language | enum8 | en, de, ... |
 | 0x002B time_format | enum8 | 24h, 12h |
+| 0x0050 timer_start | uint16 (s, 0 = stop) | Starts the kitchen timer |
+| 0x0060 windows_open | uint8 | Open windows, from contact sensors |
+| 0x0061 window_remind_after | uint8 (min) | Reminder delay for open windows |
 | 0x0002 alert_text | string | Optional custom alert text from HA |
 | 0x0030 ota_check | uint8 (write 1) | Start an update check over Wi-Fi |
 | 0x0031 ota_status | enum8 + uint8 % | Reported: idle, checking, downloading, failed |

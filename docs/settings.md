@@ -19,6 +19,7 @@ Every setting can be changed in two places:
 | Deep sleep | on, battery only | See [Sleep](#sleep) |
 | Auto update | on, daily | See [Updates](updates.md) |
 | Alerts | Range hood | Which alert kinds this display shows |
+| Window reminder after | 10 min | How long a window may stay open before the reminder |
 | Language | English | English or German, more can be [added](adding-a-language.md) |
 | Time format | 24 h | 24 h or 12 h |
 | Wi-Fi | none | Only for updates, see [Wi-Fi](wifi.md) |

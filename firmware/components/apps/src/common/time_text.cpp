@@ -30,4 +30,12 @@ std::array<char, 24> clockText(HourMinute hm, bool hour24) {
     return out;
 }
 
+std::array<char, 16> durationText(int32_t seconds) {
+    std::array<char, 16> out{};
+    const int32_t s = seconds > 0 ? seconds : 0;
+    static_cast<void>(
+        std::snprintf(out.data(), out.size(), "%ld:%02ld", static_cast<long>(s / 60), static_cast<long>(s % 60)));
+    return out;
+}
+
 }  // namespace hamd::apps

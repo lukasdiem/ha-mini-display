@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstdint>
 #include <span>
 #include <string_view>
 
@@ -30,6 +31,7 @@ struct Scenario {
     std::string_view app;  // App::id() to show
     int variants;
     void (*setup)(StateStore& state, int variant);
+    uint32_t runMs = 0;  // let this much time pass after setup (timers counting down)
 };
 
 std::span<const Scenario> scenarios();

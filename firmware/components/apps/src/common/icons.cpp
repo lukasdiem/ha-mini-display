@@ -16,7 +16,7 @@ namespace {
 // pointer to a line's points, so every scaled copy lives in a fixed pool.
 constexpr int32_t kGrid = 24;
 constexpr std::size_t kFlamePoints = 25;
-constexpr std::size_t kPool = 16;
+constexpr std::size_t kPool = 32;
 
 struct Polyline {
     std::array<lv_point_precise_t, kFlamePoints> pts{};
@@ -67,15 +67,15 @@ lv_obj_t* ring(lv_obj_t* parent, int32_t diameter, int32_t border, uint32_t colo
     return obj;
 }
 
-lv_obj_t* machine(lv_obj_t* parent, uint32_t color) {
-    constexpr int32_t kW = 24;
-    constexpr int32_t kH = 28;
-    lv_obj_t* body = box(parent, kW, kH);
-    lv_obj_set_style_radius(body, 5, 0);
-    lv_obj_set_style_border_width(body, 2, 0);
+lv_obj_t* machine(lv_obj_t* parent, uint32_t color, int32_t height) {
+    const int32_t width = (height * 6) / 7;
+    const int32_t stroke = height >= 20 ? 2 : 1;
+    lv_obj_t* body = box(parent, width, height);
+    lv_obj_set_style_radius(body, (height * 5) / 28, 0);
+    lv_obj_set_style_border_width(body, stroke, 0);
     lv_obj_set_style_border_color(body, theme::color(color), 0);
-    lv_obj_t* door = ring(body, 14, 2, color);
-    lv_obj_align(door, LV_ALIGN_BOTTOM_MID, 0, -4);
+    lv_obj_t* door = ring(body, height / 2, stroke, color);
+    lv_obj_align(door, LV_ALIGN_BOTTOM_MID, 0, -height / 7);
     return body;
 }
 
@@ -112,17 +112,51 @@ lv_obj_t* noFlame(lv_obj_t* parent, int32_t size, uint32_t color) {
     return obj;
 }
 
-lv_obj_t* washer(lv_obj_t* parent, uint32_t color) {
-    lv_obj_t* body = machine(parent, color);
-    line(body, scaled({{5, 4}, {9, 4}}, kGrid), 2, color);  // control panel
+lv_obj_t* washer(lv_obj_t* parent, uint32_t color, int32_t height) {
+    lv_obj_t* body = machine(parent, color, height);
+    const int32_t width = (height * 6) / 7;
+    line(body, scaled({{5, 4}, {9, 4}}, width), height >= 20 ? 2 : 1, color);  // control panel
     return body;
 }
 
-lv_obj_t* dryer(lv_obj_t* parent, uint32_t color) {
-    lv_obj_t* body = machine(parent, color);
-    line(body, scaled({{5, 4}, {6, 4}}, kGrid), 2, color);  // two dots
-    line(body, scaled({{9, 4}, {10, 4}}, kGrid), 2, color);
+lv_obj_t* dryer(lv_obj_t* parent, uint32_t color, int32_t height) {
+    lv_obj_t* body = machine(parent, color, height);
+    const int32_t width = (height * 6) / 7;
+    const int32_t stroke = height >= 20 ? 2 : 1;
+    line(body, scaled({{5, 4}, {6, 4}}, width), stroke, color);  // two dots
+    line(body, scaled({{9, 4}, {10, 4}}, width), stroke, color);
     return body;
+}
+
+lv_obj_t* cross(lv_obj_t* parent, int32_t size, uint32_t color) {
+    lv_obj_t* obj = box(parent, size, size);
+    const int32_t width = std::max<int32_t>(2, size / 8);
+    line(obj, scaled({{5, 5}, {19, 19}}, size), width, color);
+    line(obj, scaled({{19, 5}, {5, 19}}, size), width, color);
+    return obj;
+}
+
+lv_obj_t* window(lv_obj_t* parent, int32_t size, uint32_t color) {
+    lv_obj_t* obj = box(parent, size, size);
+    const int32_t width = std::max<int32_t>(2, size / 12);
+    // Frame, then the left sash's cross bar, then the right sash swung open.
+    line(obj, scaled({{3, 3}, {21, 3}, {21, 21}, {3, 21}, {3, 3}}, size), width, color);
+    line(obj, scaled({{12, 3}, {12, 21}}, size), width, color);
+    line(obj, scaled({{3, 12}, {12, 12}}, size), width, color);
+    line(obj, scaled({{12, 3}, {18, 7}, {18, 23}, {12, 21}}, size), width, color);
+    return obj;
+}
+
+lv_obj_t* stopwatch(lv_obj_t* parent, int32_t size, uint32_t color) {
+    lv_obj_t* obj = box(parent, size, size);
+    const int32_t width = std::max<int32_t>(2, size / 12);
+    const int32_t dial = (size * 18) / kGrid;
+    lv_obj_t* face = ring(obj, dial, width, color);
+    lv_obj_align(face, LV_ALIGN_BOTTOM_MID, 0, 0);
+    line(obj, scaled({{10, 1}, {14, 1}}, size), width, color);    // crown
+    line(obj, scaled({{12, 1}, {12, 5}}, size), width, color);    // stem
+    line(obj, scaled({{12, 15}, {16, 11}}, size), width, color);  // hand
+    return obj;
 }
 
 }  // namespace hamd::apps::icons

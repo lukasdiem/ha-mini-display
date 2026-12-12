@@ -25,6 +25,10 @@ enum class StateKey : uint8_t {
     AlertPower,       // watts reported with the alert, kIdle when unknown
     AlertSnoozed,     // 0/1: alert hidden for a while (set by the alert app)
     ZigbeeStatus,     // ZigbeeStatus enum (zigbee_status.hpp)
+    TimerStart,       // seconds: HA starts the kitchen timer (0 stops it); kIdle once taken
+    WindowsOpen,      // number of open windows reported by HA
+    WindowRemindMin,  // minutes a window may stay open before the reminder
+    TimerLeft,        // seconds left on the kitchen timer, kIdle when not set (set by the timer app)
     Count
 };
 

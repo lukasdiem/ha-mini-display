@@ -6,6 +6,11 @@ set(HAMD_APPS_SRCS
     src/wifi/wifi_setup_app.cpp
     src/alert/alert_app.cpp
     src/laundry/laundry_app.cpp
+    src/timer/kitchen_timer.cpp
+    src/timer/timer_app.cpp
+    src/window/window_app.cpp
+    src/window/window_watch.cpp
+    src/common/layout.cpp
     src/common/icons.cpp
     src/common/time_text.cpp)
 

@@ -39,6 +39,7 @@ class DefaultApp(t.enum8):
 
     Clock = 0x00
     Laundry = 0x03
+    Kitchen_timer = 0x04
 
 
 class Language(t.enum8):
@@ -81,6 +82,9 @@ class MiniDisplayCluster(CustomCluster):
         default_app: Final = ZCLAttributeDef(id=0x0023, type=DefaultApp, manufacturer_code=None)
         language: Final = ZCLAttributeDef(id=0x002A, type=Language, manufacturer_code=None)
         time_format: Final = ZCLAttributeDef(id=0x002B, type=TimeFormat, manufacturer_code=None)
+        timer_start: Final = ZCLAttributeDef(id=0x0050, type=t.uint16_t, manufacturer_code=None)
+        windows_open: Final = ZCLAttributeDef(id=0x0060, type=t.uint8_t, manufacturer_code=None)
+        window_remind_after: Final = ZCLAttributeDef(id=0x0061, type=t.uint8_t, manufacturer_code=None)
 
 
 _ATTR = MiniDisplayCluster.AttributeDefs
@@ -140,6 +144,29 @@ _ATTR = MiniDisplayCluster.AttributeDefs
         translation_key="dryer_remaining",
         fallback_name="Dryer remaining",
     )
+    .number(
+        _ATTR.timer_start.name,
+        CLUSTER_ID,
+        min_value=0,
+        max_value=5999,
+        step=1,
+        unit=UnitOfTime.SECONDS,
+        mode="box",
+        entity_type=EntityType.STANDARD,
+        translation_key="timer_start",
+        fallback_name="Start kitchen timer",
+    )
+    .number(
+        _ATTR.windows_open.name,
+        CLUSTER_ID,
+        min_value=0,
+        max_value=255,
+        step=1,
+        mode="box",
+        entity_type=EntityType.STANDARD,
+        translation_key="windows_open",
+        fallback_name="Windows open",
+    )
     # Settings
     .number(
         _ATTR.brightness.name,
@@ -178,6 +205,16 @@ _ATTR = MiniDisplayCluster.AttributeDefs
         CLUSTER_ID,
         translation_key="time_format",
         fallback_name="Time format",
+    )
+    .number(
+        _ATTR.window_remind_after.name,
+        CLUSTER_ID,
+        min_value=1,
+        max_value=120,
+        step=1,
+        unit=UnitOfTime.MINUTES,
+        translation_key="window_remind_after",
+        fallback_name="Window reminder after",
     )
     .add_to_registry()
 )

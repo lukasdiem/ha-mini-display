@@ -7,10 +7,12 @@
 
 A small Home Assistant display on the Waveshare ESP32-C6-Touch-LCD-1.47 (172x320, touch),
 talking to Home Assistant over Zigbee. It shows a clock, and takes over the screen for
-alerts (e.g. "range hood on, don't light the fireplace") and laundry timers.
+alerts (e.g. "range hood on, don't light the fireplace"), laundry timers, a kitchen timer
+and a reminder for windows left open.
 
-Status: early. Clock, alert and laundry apps, Wi-Fi setup and the Zigbee link to ZHA
-(with a quirk in `ha/zha_quirks/`) are in place; settings and OTA follow step by step. Documentation: **[lukasdiem.github.io/ha-mini-display](https://lukasdiem.github.io/ha-mini-display/)**
+Status: early. Clock, alert, laundry, kitchen timer and window reminder apps, Wi-Fi setup
+and the Zigbee link to ZHA (with a quirk in `ha/zha_quirks/`) are in place; settings and OTA
+follow step by step. Documentation: **[lukasdiem.github.io/ha-mini-display](https://lukasdiem.github.io/ha-mini-display/)**
 (design: [docs/design.md](docs/design.md)).
 
 ## Quick start

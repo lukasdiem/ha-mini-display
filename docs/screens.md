@@ -2,8 +2,10 @@
 
 The display shows one app at a time. Which one is decided by priority:
 
-1. **Alert** takes over immediately and wakes the screen. It stays until Home Assistant clears it.
-2. **Info** apps (laundry) show when the display wakes, and rotate if several have something to show.
+1. **Alert** takes over immediately and wakes the screen: the range hood, a kitchen timer that
+   ran out, or windows open too long. It stays until it is cleared or you tap it away.
+2. **Info** apps (laundry, a running timer, open windows) never take the screen from you. Swipe
+   to them, or tap their chip on the clock.
 3. **Your default app** (the clock unless you change it) shows when nothing else wants the screen.
 
 Swipe left or right to switch between apps that have something to show. Long-press anywhere
@@ -24,6 +26,13 @@ Four faces. Pick one in **Settings > Clock face** or from Home Assistant.
 </div>
 
 Time and time zone come from the Zigbee coordinator, so the clock is right without Wi-Fi.
+
+<div class="screens" markdown>
+<figure markdown>![Status chips](assets/screens/ClockStatus.png)<figcaption>Chips: washer minutes left, timer</figcaption></figure>
+</div>
+
+Below the date, small chips show what else is going on: minutes left on the washer and dryer,
+the kitchen timer and the number of open windows. Tap a chip to open that app.
 
 ## Alerts
 
@@ -46,6 +55,31 @@ pull smoke into the room. An automation can also send its own text, in any langu
 
 One ring per machine, with minutes left and the end time. The app hides itself when both
 machines are off.
+
+## Kitchen timer
+
+<div class="screens" markdown>
+<figure markdown>![Timer](assets/screens/TimerRunning.png)<figcaption>Running</figcaption></figure>
+<figure markdown>![Time's up](assets/screens/TimerRinging.png)<figcaption>Time's up</figcaption></figure>
+</div>
+
+Swipe to the timer, tap **+1 min** or **+5 min** and **Start**. While it runs you can pause it,
+add time or cancel it with **x**. When it ends it takes over the screen and counts up until you
+tap **Stop** (or for 10 minutes). The next timer starts with the same time preset. Home
+Assistant can start one too, for example from a voice assistant (see
+[Automations](setup.md#5-automations)). The display has no buzzer, so the alert is visual only.
+
+## Window reminder
+
+<div class="screens" markdown>
+<figure markdown>![Windows open](assets/screens/WindowOpen.png)<figcaption>Open, reminder pending</figcaption></figure>
+<figure markdown>![Reminder](assets/screens/WindowReminder.png)<figcaption>Reminder</figcaption></figure>
+<figure markdown>![Reminder in German](assets/screens/WindowReminder.de.png)<figcaption>Same in German</figcaption></figure>
+</div>
+
+Home Assistant sends how many windows are open, from your contact sensors. Once one has been
+open for the reminder time (10 minutes unless you change it), the reminder takes over the
+screen. **Remind me later** waits the same time again. Closing every window ends it.
 
 ## System screens
 

@@ -15,6 +15,11 @@ namespace hamd::apps {
 class AlertApp final : public App {
 public:
     explicit AlertApp(StateStore& state) : state_(state) {}
+    ~AlertApp() override;
+    AlertApp(const AlertApp&) = delete;
+    AlertApp& operator=(const AlertApp&) = delete;
+    AlertApp(AlertApp&&) = delete;
+    AlertApp& operator=(AlertApp&&) = delete;
 
     [[nodiscard]] std::string_view id() const override { return "alert"; }
     void build(lv_obj_t* screen) override;

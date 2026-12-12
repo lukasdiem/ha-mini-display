@@ -16,6 +16,11 @@ namespace hamd::apps {
 class LaundryApp final : public App {
 public:
     explicit LaundryApp(StateStore& state) : state_(state) {}
+    ~LaundryApp() override { onHide(); }
+    LaundryApp(const LaundryApp&) = delete;
+    LaundryApp& operator=(const LaundryApp&) = delete;
+    LaundryApp(LaundryApp&&) = delete;
+    LaundryApp& operator=(LaundryApp&&) = delete;
 
     [[nodiscard]] std::string_view id() const override { return "laundry"; }
     void build(lv_obj_t* screen) override;

@@ -44,12 +44,15 @@ inline constexpr std::array kAttributes{
     Attribute{0x0003, StateKey::AlertPower, ZclType::Uint16, 0, 0xFFFF, 0xFFFF, false},
     Attribute{0x0010, StateKey::WasherRemaining, ZclType::Uint16, 0, 0xFFFF, 0xFFFF, false},
     Attribute{0x0011, StateKey::DryerRemaining, ZclType::Uint16, 0, 0xFFFF, 0xFFFF, false},
+    Attribute{0x0050, StateKey::TimerStart, ZclType::Uint16, 0, 5999, 0, false},  // seconds, 0 stops
+    Attribute{0x0060, StateKey::WindowsOpen, ZclType::Uint8, 0, 255, 0, false},
     // Settings
     Attribute{0x0020, StateKey::ClockFace, ZclType::Enum8, 0, 0, 0, true},
     Attribute{0x0021, StateKey::Brightness, ZclType::Uint8, 5, 100, 70, true},
-    Attribute{0x0023, StateKey::DefaultApp, ZclType::Enum8, 0, 3, 0, true},
+    Attribute{0x0023, StateKey::DefaultApp, ZclType::Enum8, 0, 5, 0, true},
     Attribute{0x002A, StateKey::Language, ZclType::Enum8, 0, 1, 0, true},
     Attribute{0x002B, StateKey::TimeFormat, ZclType::Enum8, 0, 1, 0, true},
+    Attribute{0x0061, StateKey::WindowRemindMin, ZclType::Uint8, 1, 120, 10, true},
 };
 
 [[nodiscard]] const Attribute* find(uint16_t attrId);

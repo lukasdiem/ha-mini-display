@@ -3,6 +3,7 @@
 #include <cstdio>
 
 #include "common/icons.hpp"
+#include "common/layout.hpp"
 #include "hamd/widgets.hpp"
 
 namespace hamd::apps {
@@ -30,24 +31,6 @@ constexpr int32_t kButtonHeight = 46;
 constexpr int32_t kButtonBottom = 24;  // above the page dots
 constexpr uint32_t kTickMs = 1000;
 
-lv_obj_t* plain(lv_obj_t* parent) {
-    lv_obj_t* obj = lv_obj_create(parent);
-    lv_obj_remove_style_all(obj);
-    lv_obj_remove_flag(obj, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_remove_flag(obj, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_add_flag(obj, LV_OBJ_FLAG_EVENT_BUBBLE);
-    lv_obj_add_flag(obj, LV_OBJ_FLAG_GESTURE_BUBBLE);
-    return obj;
-}
-
-void setVisible(lv_obj_t* obj, bool visible) {
-    if (visible) {
-        lv_obj_remove_flag(obj, LV_OBJ_FLAG_HIDDEN);
-    } else {
-        lv_obj_add_flag(obj, LV_OBJ_FLAG_HIDDEN);
-    }
-}
-
 }  // namespace
 
 void LaundryApp::build(lv_obj_t* screen) {
@@ -58,7 +41,7 @@ void LaundryApp::build(lv_obj_t* screen) {
     lv_obj_set_pos(clock_, theme::kSidePadding, kClockY);
 
     // ---- Cards
-    cardsView_ = plain(screen);
+    cardsView_ = layout::plain(screen);
     lv_obj_set_size(cardsView_, LV_PCT(100), LV_PCT(100));
     title_ = ui::label(
         cardsView_, {.font = f.headline, .color = theme::rgb::kText, .width = textWidth, .align = LV_TEXT_ALIGN_LEFT});
@@ -82,7 +65,7 @@ void LaundryApp::buildCard(Machine& m, lv_obj_t* parent) {
     const int32_t cardWidth = theme::kScreenWidth - (2 * kInset);
     const int32_t inner = cardWidth - (2 * kCardPad);
 
-    m.card = plain(parent);
+    m.card = layout::plain(parent);
     lv_obj_set_size(m.card, cardWidth, kCardHeight);
     lv_obj_set_style_radius(m.card, 16, 0);
     lv_obj_set_style_bg_color(m.card, theme::color(theme::rgb::kSurface), 0);
@@ -121,12 +104,12 @@ void LaundryApp::buildDone(lv_obj_t* screen) {
     const auto& f = theme::fonts();
     const int32_t textWidth = theme::kScreenWidth - (2 * kInset);
 
-    doneView_ = plain(screen);
+    doneView_ = layout::plain(screen);
     lv_obj_set_size(doneView_, LV_PCT(100), LV_PCT(100));
     lv_obj_t* check = icons::check(doneView_, kCheckSize, theme::rgb::kOk, theme::rgb::kBackground);
     lv_obj_align(check, LV_ALIGN_TOP_MID, 0, kCheckY);
 
-    lv_obj_t* text = plain(doneView_);
+    lv_obj_t* text = layout::plain(doneView_);
     lv_obj_set_size(text, textWidth, LV_SIZE_CONTENT);
     lv_obj_set_flex_flow(text, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_flex_align(text, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
@@ -243,8 +226,8 @@ void LaundryApp::refresh() {
     lv_label_set_text_static(clock_, timeValid ? clockText_.data() : "");
 
     Machine* done = pendingDone();
-    setVisible(doneView_, done != nullptr);
-    setVisible(cardsView_, done == nullptr);
+    layout::setVisible(doneView_, done != nullptr);
+    layout::setVisible(cardsView_, done == nullptr);
     if (done != nullptr) {
         const auto at = clockText(done->finishedAt, hour24);
         lv_label_set_text_static(doneTitle_, i18n::tr(done->doneTitle));
@@ -259,7 +242,7 @@ void LaundryApp::refresh() {
     int32_t y = kFirstCardY;
     for (Machine& m : machines_) {
         const bool show = running(m.remaining);
-        setVisible(m.card, show);
+        layout::setVisible(m.card, show);
         if (show) {
             lv_obj_set_pos(m.card, kInset, y);
             y += kCardHeight + kCardGap;

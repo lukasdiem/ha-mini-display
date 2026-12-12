@@ -64,8 +64,11 @@ The device page shows these entities. HA writes each change straight to the disp
 | Alert kind | select | `Range hood` or `Generic`; picks the icon and text |
 | Alert power | number (W) | Optional, shown on the alert. `65535` means unknown |
 | Washer remaining, Dryer remaining | number (min) | Drives the laundry countdown. `65535` means off |
+| Start kitchen timer | number (s) | Writing a value starts a timer of that length (up to 5999 s); `0` cancels it |
+| Windows open | number | How many windows are open. The reminder starts when this goes above 0 |
+| Window reminder after | number (min) | How long a window may stay open before the reminder, 1 to 120 |
 | Brightness | number (%) | Backlight, 5 to 100 |
-| Default app | select | `Clock` or `Laundry`; shown when no alert needs the screen |
+| Default app | select | `Clock`, `Laundry` or `Kitchen timer`; shown when no alert needs the screen |
 | Clock face, Language, Time format | select | See [Settings](settings.md) |
 
 Settings are kept on the display across restarts.
@@ -124,4 +127,39 @@ actions:
            if is_state('sensor.washer_state', 'running') else 65535 }}
 ```
 
-Ready-made blueprints for both will follow in `ha/blueprints/`.
+**Window reminder.** Count the open windows and send the number. A template sensor keeps it in
+one place; only send it in the heating season if you air with open windows in summer:
+
+```yaml
+template:
+  - sensor:
+      - name: Open windows
+        state: >-
+          {{ ['binary_sensor.kitchen_window', 'binary_sensor.terrace_door', 'binary_sensor.bedroom_window']
+             | select('is_state', 'on') | list | count }}
+```
+
+```yaml
+triggers:
+  - trigger: state
+    entity_id: sensor.open_windows
+actions:
+  - action: number.set_value
+    target:
+      entity_id: number.mini_display_windows_open
+    data:
+      value: "{{ states('sensor.open_windows') | int(0) }}"
+```
+
+**Kitchen timer from HA.** For example from a voice assistant or a button:
+
+```yaml
+actions:
+  - action: number.set_value
+    target:
+      entity_id: number.mini_display_start_kitchen_timer
+    data:
+      value: 600  # 10 minutes
+```
+
+Ready-made blueprints will follow in `ha/blueprints/`.
