@@ -15,6 +15,7 @@ nav = [
   { "Overview" = "index.md" },
   { "Getting started" = [
     { "Hardware" = "hardware/board.md" },
+    { "Case" = "hardware/case.md" },
     { "Set up with Home Assistant" = "setup.md" },
     { "Wi-Fi setup and recovery" = "wifi.md" },
   ] },
